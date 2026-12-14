@@ -1,0 +1,2291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central Pro — Mundo Carol & MC Embalagens</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --wpp-green: #25d366;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --chat-bg: #efeae2;
+      --help-bg: #eff6ff;
+      --help-border: #93c5fd;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    button, select, input, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+
+    /* ====== LOGIN ====== */
+    .login-screen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+      display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .login-card {
+      background: #fff; width: 100%; max-width: 390px; border-radius: 14px; padding: 28px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 15px;
+    }
+    .login-card h1 { font-size: 20px; text-align: center; }
+    .login-card p.sub { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: -8px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 700; color: #334155; }
+    .field input, .field select, .field textarea {
+      padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; outline: none; width: 100%;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
+    .btn-login {
+      background: var(--primary); color: #fff; border: none; padding: 11px; border-radius: 8px; font-weight: 700; font-size: 14px;
+    }
+    .login-hint {
+      background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-size: 11.5px; color: #475569; line-height: 1.5;
+    }
+
+    /* ====== HEADER ====== */
+    header {
+      height: 58px; background: #0f172a; color: #fff; padding: 0 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; white-space: nowrap; }
+    .role-badge { font-size: 11px; padding: 3px 9px; border-radius: 99px; font-weight: 700; }
+    .role-gestor { background: #f59e0b; color: #0f172a; }
+    .role-agent { background: #10b981; color: #052e16; }
+
+    .top-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-top {
+      padding: 6px 10px; border-radius: 6px; border: 1px solid #334155; font-size: 12px; font-weight: 600;
+      background: #1e293b; color: #e2e8f0; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-top.active-tab { background: #0f766e; border-color: #14b8a6; color: #fff; }
+    .btn-top.online { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn-top.lunch { background: #f59e0b; border-color: #f59e0b; color: #0f172a; }
+    .btn-top.emergency { background: #991b1b; border-color: #ef4444; color: #fff; }
+    .btn-top.emergency:hover { background: #dc2626; }
+    .btn-top.queue-alert { background: #dc2626; border-color: #fca5a5; color: #fff; animation: pulse 1.3s infinite; }
+    .btn-logout { background: #450a0a; border-color: #7f1d1d; color: #fecaca; }
+
+    .overdue-balloon {
+      background: #dc2626; color: #fff; font-size: 11.5px; font-weight: 700;
+      padding: 4px 10px; border-radius: 99px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #fca5a5;
+    }
+    .overdue-balloon.ok { background: #1e293b; color: #94a3b8; border-color: #334155; }
+    .inner-badge { background: #fff; color: #dc2626; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 99px; }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.8); }
+      50% { box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+    }
+
+    /* ====== LAYOUT ====== */
+    .app-body { flex: 1; display: flex; overflow: hidden; }
+    .hidden { display: none !important; }
+
+    /* ====== GESTOR & RELATÓRIOS ====== */
+    .gestor-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
+    .stat-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 15px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .stat-card span.label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-card strong.num { font-size: 25px; }
+    .stat-card.alert { border-color: #fca5a5; background: #fef2f2; }
+    .stat-card.alert strong.num { color: var(--danger); }
+
+    .section-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .section-header h2 { font-size: 15px; display: flex; align-items: center; gap: 8px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; color: var(--muted); background: #f8fafc; }
+
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .pill-green { background: #dcfce7; color: #166534; }
+    .pill-gray { background: #e2e8f0; color: #475569; }
+    .pill-amber { background: #fef3c7; color: #92400e; }
+    .pill-red { background: #fee2e2; color: #991b1b; }
+    .pill-blue { background: #dbeafe; color: #1e40af; }
+    .pill-purple { background: #ede9fe; color: #5b21b6; }
+
+    .stores-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .store-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 8px; }
+    .store-box.inactive { opacity: 0.6; }
+
+    .chip-stores-checks { display: flex; flex-direction: column; gap: 4px; }
+    .chip-store-chk { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
+
+    /* ====== CHAT ====== */
+    .sidebar { width: 350px; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar-filters { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .search-row { display: flex; gap: 6px; align-items: center; }
+    .search-input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; outline: none; }
+    .btn-new-contact {
+      background: var(--primary); color: #fff; border: none; padding: 8px 10px; border-radius: 6px;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .gestor-agent-filter {
+      width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; background: #f8fafc;
+    }
+
+    .filter-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .tab-btn { padding: 4px 8px; font-size: 11px; font-weight: 600; background: #f8fafc; color: var(--muted); border: 1px solid var(--border); border-radius: 99px; }
+    .tab-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+    .chat-list { flex: 1; overflow-y: auto; }
+    .chat-item { padding: 12px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+    .chat-item:hover { background: #f8fafc; }
+    .chat-item.active { background: #ecfdf5; border-left: 4px solid var(--primary); }
+    .chat-item.has-unread { background: #f0fdf4; }
+    /* COR DIFERENTE PARA ATENDIMENTO DE AJUDA/COBERTURA */
+    .chat-item.is-help-chat { background: var(--help-bg); border-left: 4px solid #3b82f6; }
+    .chat-item.archived { opacity: 0.68; }
+
+    .chat-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .chat-name-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+    .chat-name { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chat-time { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+    .chat-item.has-unread .chat-time { color: #16a34a; font-weight: 700; }
+
+    .chat-preview-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .chat-preview { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+    .chat-item.has-unread .chat-preview { color: #0f172a; font-weight: 600; }
+
+    .wpp-unread-badge {
+      background: var(--wpp-green); color: #fff; font-size: 11px; font-weight: 800;
+      min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+    }
+
+    .chat-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+    .client-custom-tag { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; display: inline-flex; align-items: center; flex-shrink: 0; }
+
+    .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); min-width: 0; position: relative; }
+    .chat-area.help-mode { background: #e0ecff; }
+    .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--muted); text-align: center; padding: 20px; }
+
+    .chat-header {
+      background: var(--panel); padding: 10px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .client-info h3 { font-size: 15px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .editable-client-name { cursor: pointer; border-bottom: 1px dashed #94a3b8; padding-bottom: 1px; display: inline-flex; align-items: center; gap: 4px; }
+    .editable-client-name:hover { color: var(--primary); border-color: var(--primary); }
+    .client-info p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    .gestor-silent-banner { background: #fef3c7; border-bottom: 1px solid #fde68a; color: #92400e; padding: 6px 16px; font-size: 12px; font-weight: 600; }
+    .help-banner { background: #dbeafe; border-bottom: 1px solid #93c5fd; color: #1e40af; padding: 6px 16px; font-size: 12px; font-weight: 600; }
+
+    .chat-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; font-weight: 600; background: #fff; border: 1px solid var(--border); border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; }
+    .btn-sm:hover { background: #f8fafc; }
+    .btn-primary-sm { background: var(--primary); color: #fff; border: none; }
+    .btn-primary-sm:hover { opacity: 0.92; background: var(--primary); }
+    .btn-danger-sm { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+
+    .count-balloon {
+      background: #0f172a; color: #fff; font-size: 10.5px; font-weight: 800;
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .count-balloon.has-notes { background: #2563eb; color: #fff; }
+
+    .messages { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .msg {
+      max-width: 72%; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08); word-wrap: break-word;
+    }
+    .msg-body { white-space: pre-wrap; }
+    .msg.client { align-self: flex-start; background: #fff; border-top-left-radius: 2px; }
+    .msg.agent { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 2px; }
+    /* MENSAGEM TROCADA DURANTE AJUDA DE ALMOÇO FICA COM COR DIFERENTE PARA O DONO VER O QUE ACONTECEU */
+    .msg.help-msg { background: #dbeafe !important; border: 1px solid #93c5fd; }
+    .msg.help-client-msg { background: #eff6ff !important; border: 1px solid #bfdbfe; }
+    .msg.ia { align-self: flex-end; background: #fef3c7; border: 1px solid #fde68a; border-top-right-radius: 2px; }
+    .msg.system { align-self: center; background: rgba(255,255,255,0.92); color: #475569; font-size: 11.5px; padding: 4px 12px; border-radius: 99px; }
+    .msg-sender { font-size: 11px; font-weight: 700; margin-bottom: 3px; color: var(--primary); }
+    .msg.ia .msg-sender { color: #b45309; }
+    .msg.help-msg .msg-sender { color: #1d4ed8; }
+    .msg-meta { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: right; }
+
+    .typing-bar {
+      background: #fffbeb; border-top: 1px solid #fde68a; color: #92400e;
+      padding: 6px 16px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+    }
+
+    /* COMPOSER + EMOJI PICKER */
+    .composer-wrapper { position: relative; background: var(--panel); border-top: 1px solid var(--border); }
+    .emoji-popover {
+      position: absolute; bottom: 64px; left: 14px; width: 340px; max-height: 310px; overflow-y: auto;
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.18); padding: 12px; display: none; flex-direction: column; gap: 10px; z-index: 40;
+    }
+    .emoji-popover.open { display: flex; }
+    .emoji-cat-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+    .emoji-btn { font-size: 20px; background: none; border: none; border-radius: 6px; padding: 4px; display: flex; align-items: center; justify-content: center; }
+    .emoji-btn:hover { background: #f1f5f9; transform: scale(1.1); }
+
+    .composer { padding: 10px 14px; display: flex; gap: 6px; align-items: flex-end; }
+    .btn-icon-tool {
+      width: 38px; height: 40px; border-radius: 8px; font-size: 17px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      border: 1px solid var(--border); background: #f8fafc;
+    }
+    .btn-icon-tool:hover { background: #e2e8f0; }
+    .btn-bolt { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
+    .btn-clock-pending { background: #fee2e2; border-color: #fca5a5; color: #dc2626; }
+    .btn-clock-done { background: #f0fdf4; border-color: #86efac; color: #16a34a; }
+
+    .composer textarea {
+      flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; line-height: 1.4; outline: none; resize: none;
+      min-height: 40px; max-height: 130px; overflow-y: auto;
+    }
+    .composer textarea:focus { border-color: var(--primary); }
+    .btn-send { background: var(--primary); color: #fff; border: none; height: 40px; padding: 0 18px; border-radius: 8px; font-weight: 600; flex-shrink: 0; }
+
+    /* ====== MODAIS ====== */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; width: 100%; max-width: 620px; max-height: 88vh;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .modal-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .modal-close { background: none; border: none; font-size: 18px; color: var(--muted); }
+
+    .queue-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #f8fafc; }
+    .queue-card.overdue { border-color: #fca5a5; background: #fef2f2; }
+    .queue-card.help-req { border-color: #93c5fd; background: #eff6ff; }
+    .qr-item { border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; }
+    .qr-item p { font-size: 13px; flex: 1; white-space: pre-wrap; }
+    .mode-option { border: 2px solid var(--border); border-radius: 8px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+    .mode-option.selected { border-color: #f59e0b; background: #fffbeb; }
+    .mode-option strong { font-size: 13.5px; }
+    .mode-option span { font-size: 12px; color: var(--muted); }
+
+    .comment-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #f8fafc; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .comment-card.top-important { border-color: #93c5fd; background: #eff6ff; }
+    .comment-text { font-size: 13px; color: #0f172a; white-space: pre-wrap; line-height: 1.4; }
+    .comment-meta { font-size: 11px; color: #64748b; margin-top: 4px; }
+    .comment-controls { display: flex; gap: 4px; flex-shrink: 0; }
+    .btn-mini { padding: 3px 6px; font-size: 11px; border: 1px solid var(--border); background: #fff; border-radius: 5px; }
+
+    .color-swatches { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .swatch { width: 26px; height: 26px; border-radius: 99px; border: 2px solid transparent; cursor: pointer; }
+    .swatch.selected { border-color: #0f172a; transform: scale(1.1); }
+
+    .emerg-target-list { max-height: 140px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; background: #f8fafc; }
+    .emerg-tab-row { display: flex; gap: 8px; }
+    .emerg-tab-btn { flex: 1; padding: 9px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; font-weight: 700; font-size: 12.5px; }
+    .emerg-tab-btn.active { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+  </style>
+</head>
+<body>
+
+  <!-- ====== LOGIN ====== -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <h1>🔐 Central Multi-Lojas</h1>
+      <p class="sub">Mundo Carol Cestas & MC Embalagens</p>
+
+      <div class="field">
+        <label>Usuário</label>
+        <select id="loginUserSelect"></select>
+      </div>
+
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="loginPassword" placeholder="Digite sua senha..." onkeydown="if(event.key==='Enter') doLogin()" />
+      </div>
+
+      <div id="loginError" style="color:#dc2626;font-size:12px;display:none;">Senha incorreta!</div>
+
+      <button class="btn-login" onclick="doLogin()">Entrar no Sistema</button>
+
+      <div class="login-hint">
+        <strong>Senhas de teste:</strong><br/>
+        • <strong>Gestor Geral:</strong> senha <code>admin</code><br/>
+        • <strong>Qualquer Atendente:</strong> senha <code>1234</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== BARRA SUPERIOR ====== -->
+  <header>
+    <div class="brand">
+      💬 Central WhatsApp
+      <span id="headerRoleBadge" class="role-badge role-agent">...</span>
+    </div>
+    <div class="top-controls" id="topControls"></div>
+  </header>
+
+  <!-- ====== CORPO ====== -->
+  <div class="app-body">
+    <div class="gestor-container hidden" id="gestorView"></div>
+
+    <div class="app-body hidden" id="chatView" style="width:100%;">
+      <aside class="sidebar">
+        <div class="sidebar-filters">
+          <div class="search-row">
+            <input type="text" id="searchInput" class="search-input" placeholder="Buscar cliente..." oninput="renderChatList()" />
+            <button class="btn-new-contact" onclick="openNewContactModal()">+ Novo Contato</button>
+          </div>
+          <div id="gestorAgentFilterWrap" class="hidden"></div>
+          <div class="filter-tabs" id="filterTabs"></div>
+        </div>
+        <div id="chatList" class="chat-list"></div>
+      </aside>
+      <section class="chat-area" id="chatArea"></section>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: + NOVO CONTATO ====== -->
+  <div class="modal-backdrop" id="modalNewContact">
+    <div class="modal">
+      <div class="modal-head">
+        <span>📲 Iniciar Nova Conversa (+ Novo Contato)</span>
+        <button class="modal-close" onclick="closeModal('modalNewContact')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Telefone (com DDD)</label>
+          <input type="text" id="newContactPhone" placeholder="Ex: (11) 98765-4321" />
+        </div>
+        <div class="field">
+          <label>Nome do Cliente</label>
+          <input type="text" id="newContactName" placeholder="Ex: Juliana Martins" />
+        </div>
+        <div class="field">
+          <label>Por qual Chip deseja chamar?</label>
+          <select id="newContactChip" onchange="updateNewContactStores()"></select>
+        </div>
+        <div class="field">
+          <label>Por qual Empresa / Loja?</label>
+          <select id="newContactStore"></select>
+        </div>
+        <button class="btn-send" onclick="createNewContactChat()">💬 Ir para o Bate-Papo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: EMERGÊNCIA ====== -->
+  <div class="modal-backdrop" id="modalEmergency">
+    <div class="modal">
+      <div class="modal-head">
+        <span>🚨 Mensagem de Emergência</span>
+        <button class="modal-close" onclick="closeModal('modalEmergency')">✕</button>
+      </div>
+      <div class="modal-body" id="emergencyBody"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: CENTRAL DE ESPERA ====== -->
+  <div class="modal-backdrop" id="modalQueue">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="queueModalTitle">🔔 Central de Espera</span>
+        <button class="modal-close" onclick="closeModal('modalQueue')">✕</button>
+      </div>
+      <div class="modal-body" id="queueModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: STATUS DO ATENDENTE (NORMAL / ALMOÇO-PAUSA) ====== -->
+  <div class="modal-backdrop" id="modalAgentStatus">
+    <div class="modal">
+      <div class="modal-head">
+        <span>👤 Meu Status de Atendimento</span>
+        <button class="modal-close" onclick="closeModal('modalAgentStatus')">✕</button>
+      </div>
+      <div class="modal-body" id="agentStatusBody"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: SOBRE O CLIENTE ====== -->
+  <div class="modal-backdrop" id="modalClientInfo">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="clientInfoTitle">👤 Sobre o Cliente</span>
+        <button class="modal-close" onclick="closeModal('modalClientInfo')">✕</button>
+      </div>
+      <div class="modal-body" id="clientInfoBody"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: EDITAR NOME E TAG ====== -->
+  <div class="modal-backdrop" id="modalEditClientName">
+    <div class="modal">
+      <div class="modal-head">
+        <span>✏️ Editar Cliente & Tag</span>
+        <button class="modal-close" onclick="closeModal('modalEditClientName')">✕</button>
+      </div>
+      <div class="modal-body" id="editClientNameBody"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: RESPOSTAS PRONTAS ====== -->
+  <div class="modal-backdrop" id="modalQuickReplies">
+    <div class="modal">
+      <div class="modal-head">
+        <span>⚡ Respostas Prontas</span>
+        <button class="modal-close" onclick="closeModal('modalQuickReplies')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Adicionar nova resposta pronta (aceita várias linhas)</label>
+          <textarea id="newQuickReplyText" rows="2" placeholder="Digite uma nova resposta rápida..."></textarea>
+          <button class="btn-sm btn-primary-sm" style="align-self:flex-end;" onclick="addQuickReply()">+ Salvar Resposta</button>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);" />
+        <div id="quickRepliesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: TRANSFERIR ====== -->
+  <div class="modal-backdrop" id="modalTransfer">
+    <div class="modal">
+      <div class="modal-head">
+        <span>🔁 Transferir Atendimento</span>
+        <button class="modal-close" onclick="closeModal('modalTransfer')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Setor de destino</label>
+          <select id="transferSector">
+            <option value="Vendas">Vendas</option>
+            <option value="Suporte">Suporte</option>
+            <option value="Trocas">Trocas e Garantia</option>
+            <option value="Financeiro">Financeiro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Atendente de destino</label>
+          <select id="transferAgent"></select>
+        </div>
+        <button class="btn-send" onclick="confirmTransfer()">Confirmar Transferência</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: EDITAR LOJA / CHIP (GESTOR) ====== -->
+  <div class="modal-backdrop" id="modalEditStore">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="modalEditTitle">⚙️ Configurar</span>
+        <button class="modal-close" onclick="closeModal('modalEditStore')">✕</button>
+      </div>
+      <div class="modal-body" id="editStoreBody"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: SIMULADOR DE CLIENTE NOVO ====== -->
+  <div class="modal-backdrop" id="modalSimIncoming">
+    <div class="modal">
+      <div class="modal-head">
+        <span>📲 Simular Novo Cliente Chamando no WhatsApp</span>
+        <button class="modal-close" onclick="closeModal('modalSimIncoming')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Simular horário da loja agora:</label>
+          <select id="simClockMode">
+            <option value="open">☀️ Dentro do Horário Comercial (Aberto)</option>
+            <option value="closed">🌙 Fora do Horário Comercial (Testar IA + Menu 1 a 5)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Qual Chip recebeu a mensagem?</label>
+          <select id="simChipSelect" onchange="updateSimStoreOptions()"></select>
+        </div>
+        <div class="field">
+          <label>Qual Empresa / Loja?</label>
+          <select id="simStoreSelect"></select>
+        </div>
+        <div class="field">
+          <label>Nome do Cliente</label>
+          <input type="text" id="simClientName" value="Fernanda Lima" />
+        </div>
+        <div class="field">
+          <label>Mensagem recebida</label>
+          <input type="text" id="simQuestionText" value="Oi, gostaria de ver os modelos de cestas disponíveis!" />
+        </div>
+        <button class="btn-send" onclick="runIncomingSimulation()">Disparar Mensagem Simulada</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ====== CONFIGURAÇÕES GLOBAIS ======
+    let systemSettings = {
+      queueAlertMinutes: 5,
+      aiDelayMs: 5000,
+      awayCooldownMs: 15 * 60 * 1000, // 15 minutos sem repetir aviso de almoço/fora de horário
+      soundMuted: false,
+      isHolidayToday: false,
+      watchdogMode: "websocket_telegram",
+      watchdogPhone: "(11) 99999-0000"
+    };
+
+    const emojiCategories = [
+      { title: "Carinhas & Simpatia", items: ["😊","😄","😁","🙂","😉","🤗","🥰","😍","🤩","🥳","😇","😌","😅","🤔","😮","🙏"] },
+      { title: "Atendimento & Cordialidade", items: ["👋","👍","👏","🤝","🙌","👌","✌️","💪","🫶","❤️","💖","✨","⭐","🌟","💯","🔥"] },
+      { title: "Presentes, Cestas & Entregas", items: ["🎁","💐","🌹","🌸","🌻","🍫","☕","🧸","🎂","🎈","🥂","🛍️","📦","🚚","📍","🕒"] },
+      { title: "Negócios & Confirmação", items: ["✅","✔️","💳","💰","🧾","📲","💬","📸","📅","🔔","❗","⚠️"] }
+    ];
+
+    const tagColorPalette = ["#2563eb","#16a34a","#dc2626","#d97706","#7c3aed","#db2777","#0f766e","#334155"];
+
+    let clientProfiles = {
+      "(11) 91234-5678": {
+        tagText: "Entrega Pontual", tagColor: "#dc2626",
+        comments: [
+          { id: 1, text: "IMPORTANTE: Sempre pede entrega antes das 9h da manhã.", author: "Carlos", date: "10/12 10:15" },
+          { id: 2, text: "Costuma pagar direto no Pix e já manda o comprovante na hora.", author: "Mariana", date: "02/12 14:30" }
+        ]
+      },
+      "(11) 93333-4455": {
+        tagText: "VIP", tagColor: "#7c3aed",
+        comments: [
+          { id: 3, text: "Prefere chocolates meio amargos e cartão escrito à mão.", author: "Carlos", date: "08/12 16:00" }
+        ]
+      }
+    };
+
+    // APENAS 2 MODOS DO ATENDENTE: 'online' (manual/humano) | 'lunch' (almoço/pausa com retorno) | 'offline'
+    const users = [
+      { id: 0, role: "gestor", name: "Hugo (Gestor)", pass: "admin" },
+      { id: 1, role: "agent", name: "Carlos", pass: "1234", sector: "Vendas", status: "online", autoOfflineTime: "18:00", returnTime: "" },
+      { id: 2, role: "agent", name: "Mariana", pass: "1234", sector: "Vendas", status: "lunch", autoOfflineTime: "18:00", returnTime: "13:30" },
+      { id: 3, role: "agent", name: "Lucas", pass: "1234", sector: "Suporte", status: "online", autoOfflineTime: "18:00", returnTime: "" },
+      { id: 4, role: "agent", name: "Fernanda", pass: "1234", sector: "Trocas", status: "offline", autoOfflineTime: "18:00", returnTime: "" },
+      { id: 5, role: "agent", name: "Rafael", pass: "1234", sector: "Suporte", status: "offline", autoOfflineTime: "18:00", returnTime: "" },
+      { id: 6, role: "agent", name: "Juliana", pass: "1234", sector: "Financeiro", status: "offline", autoOfflineTime: "18:00", returnTime: "" }
+    ];
+
+    // LOJAS REAIS COM LINKS, HORÁRIOS E RESPOSTAS DO MENU 1 A 5
+    let stores = [
+      {
+        id: "loja1",
+        name: "Mundo Carol Cestas e Presentes",
+        color: "#db2777", bg: "#fce7f3", active: true,
+        catalogUrl: "https://www.mundocarol.com.br/pagina/catalogo-cestaskit.html",
+        trackingUrl: "https://www.mundocarol.com.br/pagina/acompanhar-pedido.html",
+        trackingInfo: "Você pode acompanhar o status e saber se seu pedido já foi entregue acessando diretamente este link: https://www.mundocarol.com.br/pagina/acompanhar-pedido.html",
+        deliveryGuarantee: "Garantimos a entrega exatamente no dia e horário escolhidos no site, mesmo quando a compra é feita fora do horário comercial, à noite ou de madrugada!",
+        hoursText: "Terça a Sexta: 07:30 às 18:00 | Segundas, Sábados e Feriados: 08:30 às 14:00 | Domingos: Fechado."
+      },
+      {
+        id: "loja2",
+        name: "MC Embalagens",
+        color: "#2563eb", bg: "#dbeafe", active: true,
+        catalogUrl: "https://www.mcembalagens.com.br",
+        trackingUrl: "https://www.mcembalagens.com.br",
+        trackingInfo: "Na MC Embalagens você acompanha seus pedidos fazendo login diretamente em nosso site: https://www.mcembalagens.com.br",
+        deliveryGuarantee: "Garantimos o despacho e entrega conforme o prazo escolhido no momento do pedido em nosso site.",
+        hoursText: "Terça a Sexta: 07:30 às 18:00 | Segundas, Sábados e Feriados: 08:30 às 14:00 | Domingos: Fechado."
+      },
+      {
+        id: "loja3", name: "Loja 3 — (Disponível)", color: "#059669", bg: "#d1fae5", active: false,
+        catalogUrl: "", trackingUrl: "", trackingInfo: "", deliveryGuarantee: "", hoursText: "Terça a Sexta: 07:30 às 18:00 | Seg/Sáb/Feriados: 08:30 às 14:00 | Domingos: Fechado."
+      },
+      {
+        id: "loja4", name: "Loja 4 — (Disponível)", color: "#7c3aed", bg: "#ede9fe", active: false,
+        catalogUrl: "", trackingUrl: "", trackingInfo: "", deliveryGuarantee: "", hoursText: "Terça a Sexta: 07:30 às 18:00 | Seg/Sáb/Feriados: 08:30 às 14:00 | Domingos: Fechado."
+      }
+    ];
+
+    let chips = [
+      {
+        id: "c1", phone: "(11) 99999-1111", storeIds: ["loja1"], role: "Principal Mundo Carol", status: "conectado", inUse: true,
+        welcomeMsg: "Oi {saudacao}, somos da Mundo Carol Cestas e Presentes! Me diga seu nome que já vamos transferir você para um atendente!"
+      },
+      {
+        id: "c2", phone: "(11) 98888-1112", storeIds: ["loja1", "loja2"], role: "Reserva Compartilhado", status: "conectado", inUse: false,
+        welcomeMsg: "Oi {saudacao}, obrigado por entrar em contato! Me diga seu nome que já vamos transferir você para um atendente!"
+      },
+      {
+        id: "c3", phone: "(11) 97777-2221", storeIds: ["loja2"], role: "Principal MC Embalagens", status: "conectado", inUse: true,
+        welcomeMsg: "Oi {saudacao}, somos da MC Embalagens! Me diga seu nome que já vamos transferir você para um atendente!"
+      },
+      {
+        id: "c4", phone: "(11) 96666-2222", storeIds: ["loja1"], role: "Secundário Mundo Carol", status: "conectado", inUse: true,
+        welcomeMsg: "Oi {saudacao}, somos da Mundo Carol Cestas e Presentes! Me diga seu nome que já vamos te atender!"
+      }
+    ];
+
+    let quickReplies = [
+      "Olá! Como posso deixar seu presente especial hoje? 🎁😊",
+      "Seu pedido já está sendo montado com muito carinho e logo enviamos foto! 📸💐",
+      "Dados para Pix:\nChave CNPJ: 00.000.000/0001-00\nFavorecido: Mundo Carol Cestas\n\nPode enviar o comprovante por aqui! 💳",
+      "Você pode ver todas as opções no nosso catálogo:\nhttps://www.mundocarol.com.br/pagina/catalogo-cestaskit.html 🎁"
+    ];
+
+    // Contadores extras para o Relatório do Dia (ajudas feitas, etc.)
+    let dailyHelpLogs = [
+      { agentId: 1, clientName: "Cliente Exemplo Manhã", storeId: "loja1", time: "10:15" }
+    ];
+
+    // status: 'waiting' | 'waiting_help' | 'active' | 'archived'
+    // isOutOfHoursAI: true se estiver no atendimento fora de horário (para responder menu 1 a 5!)
+    let chats = [
+      {
+        id: 105, clientName: "Lucas Mendes", clientPhone: "(11) 97700-1212",
+        storeId: "loja1", chipId: "c4", sector: "Vendas", agentId: 1, helperId: null,
+        status: "active", lastTime: "12:00", waitingSeconds: 900, unreadCount: 1,
+        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
+        messages: [
+          { from: "agent", senderName: "Carlos", text: "Bom dia Lucas, segue o catálogo! 😊", time: "11:45" },
+          { from: "client", text: "Gostei da cesta Ouro, tem para hoje?", time: "12:00" }
+        ]
+      },
+      {
+        id: 101, clientName: "João Pereira", clientPhone: "(11) 91234-5678",
+        storeId: "loja1", chipId: "c1", sector: "Vendas", agentId: 1, helperId: null,
+        status: "active", lastTime: "11:00", waitingSeconds: 4500, unreadCount: 2,
+        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
+        messages: [
+          { from: "client", text: "Oi bom dia, gostaria de ver cestas de café da manhã.", time: "10:50" },
+          { from: "agent", senderName: "Carlos", text: "Oi João! Temos cestas lindas aqui na Mundo Carol! ☕🎁", time: "10:52" },
+          { from: "client", text: "Legal! Tem opção com caneca?", time: "10:58" },
+          { from: "client", text: "E consegue entregar amanhã às 8h?", time: "11:00" }
+        ]
+      },
+      {
+        id: 102, clientName: "Maria Clara", clientPhone: "(11) 93333-4455",
+        storeId: "loja1", chipId: "c1", sector: "Vendas", agentId: 1, helperId: null,
+        status: "archived", lastTime: "10:40", waitingSeconds: 0, unreadCount: 0,
+        ignorePending: true, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
+        messages: [
+          { from: "agent", senderName: "Carlos", text: "Seu pedido foi entregue! Link de acompanhamento: https://www.mundocarol.com.br/pagina/acompanhar-pedido.html 📦", time: "10:35" },
+          { from: "client", text: "Muito obrigada, chegou perfeito! 👍", time: "10:40" }
+        ]
+      },
+      {
+        id: 106, clientName: "Renata Gomes", clientPhone: "(11) 96111-2200",
+        storeId: "loja1", chipId: "c1", sector: "Vendas", agentId: 2, helperId: null,
+        status: "waiting_help", // Mariana está em Almoço/Pausa e cliente chamou!
+        lastTime: "12:20", waitingSeconds: 180, unreadCount: 1,
+        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
+        messages: [
+          { from: "agent", senderName: "Mariana", text: "Oi Renata, vou separar os modelos de cesta romântica para você!", time: "11:50" },
+          { from: "client", text: "Mariana, consegue fechar ainda hoje antes das 15h?", time: "12:20" }
+        ]
+      },
+      {
+        id: 201, clientName: "Patrícia Alves", clientPhone: "(11) 95511-3344",
+        storeId: "loja1", chipId: "c1", sector: "Aguardando", agentId: null, helperId: null,
+        status: "waiting", lastTime: "11:40", waitingSeconds: 185, unreadCount: 1,
+        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
+        messages: [
+          { from: "client", text: "Oi, quero uma cesta de aniversário para entregar amanhã!", time: "11:39" },
+          { from: "ia", senderName: "Recepção Automática", text: "Oi bom dia, somos da Mundo Carol Cestas e Presentes! Me diga seu nome que já vamos transferir você para um atendente!", time: "11:39" },
+          { from: "client", text: "Meu nome é Patrícia.", time: "11:40" }
+        ]
+      },
+      {
+        id: 202, clientName: "Roberto Dias (MC)", clientPhone: "(11) 94422-8877",
+        storeId: "loja2", chipId: "c3", sector: "Aguardando", agentId: null, helperId: null,
+        status: "waiting", lastTime: "11:25", waitingSeconds: 340, unreadCount: 1,
+        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
+        messages: [
+          { from: "client", text: "Bom dia, fazem caixas personalizadas em atacado?", time: "11:25" },
+          { from: "ia", senderName: "Recepção Automática", text: "Oi bom dia, somos da MC Embalagens! Me diga seu nome que já vamos transferir você para um atendente!", time: "11:25" }
+        ]
+      }
+    ];
+
+    let loggedUser = null;
+    let gestorTab = "dashboard"; // 'dashboard' | 'report' | 'chats'
+    let activeFilter = "todos";
+    let gestorAgentFilter = "todos";
+    let selectedChatId = null;
+    let lastBeepTimestamp = 0;
+
+    // ====== ÁUDIO / BEEP ======
+    function playAlertBeep() {
+      if (systemSettings.soundMuted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+    }
+
+    setInterval(() => {
+      if (!loggedUser) return;
+      let hasOverdueQueue = false;
+      chats.forEach(c => {
+        if (c.status === "archived") return;
+        if (isWaitingInQueue(c) || isWaitingReply(c)) {
+          c.waitingSeconds += 1;
+          if (isWaitingInQueue(c) && isOverdue(c)) hasOverdueQueue = true;
+        }
+      });
+
+      const now = Date.now();
+      if (hasOverdueQueue && now - lastBeepTimestamp > 30000 && (loggedUser.role === "gestor" || loggedUser.status === "online")) {
+        lastBeepTimestamp = now;
+        playAlertBeep();
+      }
+
+      updateTopAlertsUI();
+      document.querySelectorAll("[data-wait-chat-id]").forEach(el => {
+        const cid = Number(el.getAttribute("data-wait-chat-id"));
+        const ch = chats.find(x => x.id === cid);
+        if (ch) el.textContent = `⏳ ${formatWaitShort(ch.waitingSeconds)} sem resp.`;
+      });
+      if (document.getElementById("modalQueue").classList.contains("open")) renderQueueModal();
+    }, 1000);
+
+    // ====== LOGIN ======
+    function initLogin() {
+      document.getElementById("loginUserSelect").innerHTML = users.map(u =>
+        `<option value="${u.id}">${u.role === "gestor" ? "👑 " + u.name : "👤 Atendente: " + u.name + " (" + u.sector + ")"}</option>`
+      ).join("");
+    }
+
+    function doLogin() {
+      const uid = Number(document.getElementById("loginUserSelect").value);
+      const pass = document.getElementById("loginPassword").value;
+      const user = users.find(u => u.id === uid);
+      if (!user || user.pass !== pass) {
+        document.getElementById("loginError").style.display = "block";
+        return;
+      }
+      document.getElementById("loginError").style.display = "none";
+      loggedUser = user;
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("loginPassword").value = "";
+      selectedChatId = null;
+      activeFilter = "todos";
+      gestorAgentFilter = "todos";
+      if (loggedUser.role === "gestor") gestorTab = "dashboard";
+      renderApp();
+    }
+
+    function logout() {
+      loggedUser = null;
+      selectedChatId = null;
+      document.getElementById("loginScreen").style.display = "flex";
+    }
+
+    // ====== UTILITÁRIOS & HORÁRIOS OFICIAIS ======
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function formatWhatsAppText(str) {
+      let safe = escapeHtml(str);
+      safe = safe.replace(/\*(.+?)\*/g, "<strong>$1</strong>");
+      safe = safe.replace(/_(.+?)_/g, "<em>$1</em>");
+      return safe;
+    }
+    function getContrastColor(hex) {
+      if (!hex || !hex.startsWith("#")) return "#ffffff";
+      const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? "#0f172a" : "#ffffff";
+    }
+    function nowTime() { return new Date().toTimeString().slice(0, 5); }
+    function nowFullDate() {
+      const d = new Date();
+      return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${d.toTimeString().slice(0, 5)}`;
+    }
+    function getGreeting() {
+      const h = new Date().getHours();
+      if (h < 12) return "bom dia";
+      if (h < 18) return "boa tarde";
+      return "boa noite";
+    }
+    function formatWait(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+    }
+    function formatWaitShort(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+      return m > 0 ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
+    }
+    function getStore(id) { return stores.find(s => s.id === id); }
+    function getUser(id) { return users.find(u => u.id === id); }
+    function getClientProfile(phone) {
+      if (!clientProfiles[phone]) clientProfiles[phone] = { tagText: "", tagColor: "#2563eb", comments: [] };
+      return clientProfiles[phone];
+    }
+
+    // Cálculo exato do próximo retorno (Ter-Sex 07:30-18:00 | Seg/Sáb/Feriado 08:30-14:00 | Dom Fechado)
+    function getNextOpeningText(now = new Date()) {
+      const day = now.getDay(); // 0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sab
+      const hm = now.getHours() * 60 + now.getMinutes();
+
+      if (systemSettings.isHolidayToday) {
+        if (hm < 8 * 60 + 30) return "hoje às 08:30";
+      } else {
+        if (day >= 2 && day <= 5 && hm < 7 * 60 + 30) return "hoje às 07:30";
+        if ((day === 1 || day === 6) && hm < 8 * 60 + 30) return "hoje às 08:30";
+      }
+
+      // Próximo dia útil (se hoje é Sábado depois das 14h ou Domingo, próximo dia aberto é Segunda 08:30!)
+      const nextDay = (day + 1) % 7;
+      if (nextDay === 0) return "na segunda-feira às 08:30";
+      if (nextDay === 1 || nextDay === 6) return "amanhã às 08:30";
+      return "amanhã às 07:30";
+    }
+
+    function isOverdue(chat) { return chat.waitingSeconds >= systemSettings.queueAlertMinutes * 60; }
+
+    function isWaitingInQueue(chat) {
+      return chat.status === "waiting" || chat.status === "waiting_help";
+    }
+
+    function getWaitingChats() {
+      return chats.filter(isWaitingInQueue).sort((a, b) => b.waitingSeconds - a.waitingSeconds);
+    }
+
+    function isWaitingReply(chat) {
+      if (chat.status === "archived" || chat.ignorePending) return false;
+      for (let i = chat.messages.length - 1; i >= 0; i--) {
+        const m = chat.messages[i];
+        if (m.from === "system") continue;
+        if (m.from === "agent" && m.isGestorSilent) continue;
+        return m.from === "client";
+      }
+      return false;
+    }
+
+    function getVisibleOverdueChats() {
+      return chats.filter(c => {
+        if (c.status === "archived") return false;
+        if (loggedUser && loggedUser.role === "agent" && c.status === "active" && c.agentId !== loggedUser.id && c.helperId !== loggedUser.id) return false;
+        const needsReply = isWaitingInQueue(c) || isWaitingReply(c);
+        return needsReply && isOverdue(c);
+      });
+    }
+
+    function getEarliestLunchReturn() {
+      const lunchAgents = users.filter(u => u.role === "agent" && u.status === "lunch" && u.returnTime);
+      if (lunchAgents.length === 0) return "em breve";
+      const sorted = [...lunchAgents].sort((a, b) => a.returnTime.localeCompare(b.returnTime));
+      return sorted[0].returnTime;
+    }
+
+    function updateTopAlertsUI() {
+      const btn = document.getElementById("btnQueueTop");
+      const overdueBalloon = document.getElementById("overdueBalloonTop");
+      if (!btn || !overdueBalloon) return;
+
+      const waiting = getWaitingChats();
+      const waitingOverdueCount = waiting.filter(isOverdue).length;
+
+      btn.className = `btn-top ${waiting.length > 0 ? "queue-alert" : ""}`;
+      btn.innerHTML = `🔔 Espera (${waiting.length}) ${waitingOverdueCount > 0 ? `<span class="inner-badge">⏰ ${waitingOverdueCount}</span>` : ""}`;
+
+      const totalOverdue = getVisibleOverdueChats().length;
+      overdueBalloon.className = `overdue-balloon ${totalOverdue === 0 ? "ok" : ""}`;
+      overdueBalloon.innerHTML = totalOverdue > 0
+        ? `⏰ ${totalOverdue} ${totalOverdue === 1 ? "atrasada" : "atrasadas"}`
+        : `✓ 0 atrasadas`;
+    }
+
+    // ====== RENDER PRINCIPAL ======
+    function renderApp() {
+      const badge = document.getElementById("headerRoleBadge");
+      const top = document.getElementById("topControls");
+      const gestorView = document.getElementById("gestorView");
+      const chatView = document.getElementById("chatView");
+
+      if (loggedUser.role === "gestor") {
+        badge.className = "role-badge role-gestor";
+        badge.textContent = "👑 GESTOR";
+        top.innerHTML = `
+          <span id="overdueBalloonTop" class="overdue-balloon ok">✓ 0 atrasadas</span>
+          <button id="btnQueueTop" class="btn-top" onclick="openQueueModal()">🔔 Espera (0)</button>
+          <button class="btn-top emergency" onclick="openEmergencyModal()">🚨 Emergência</button>
+          <button class="btn-top ${gestorTab === "dashboard" ? "active-tab" : ""}" onclick="switchGestorTab('dashboard')">📊 Painel & Lojas</button>
+          <button class="btn-top ${gestorTab === "report" ? "active-tab" : ""}" onclick="switchGestorTab('report')">📈 Relatório do Dia</button>
+          <button class="btn-top ${gestorTab === "chats" ? "active-tab" : ""}" onclick="switchGestorTab('chats')">💬 Todos os Chats</button>
+          <button class="btn-top" onclick="openSimModal()">📲 Simular</button>
+          <button class="btn-top btn-logout" onclick="logout()">Sair</button>
+        `;
+        updateTopAlertsUI();
+
+        if (gestorTab === "dashboard") {
+          gestorView.classList.remove("hidden"); chatView.classList.add("hidden"); renderGestorDashboard();
+        } else if (gestorTab === "report") {
+          gestorView.classList.remove("hidden"); chatView.classList.add("hidden"); renderGestorReport();
+        } else {
+          gestorView.classList.add("hidden"); chatView.classList.remove("hidden"); renderChatInterface();
+        }
+      } else {
+        badge.className = "role-badge role-agent";
+        badge.textContent = `👤 ${loggedUser.name}`;
+        const isLunch = loggedUser.status === "lunch";
+        const isOnline = loggedUser.status === "online";
+        top.innerHTML = `
+          <span id="overdueBalloonTop" class="overdue-balloon ok">✓ 0 atrasadas</span>
+          <button id="btnQueueTop" class="btn-top" onclick="openQueueModal()">🔔 Espera (0)</button>
+          <button class="btn-top ${isOnline ? "online" : isLunch ? "lunch" : ""}" onclick="openAgentStatusModal()">
+            ${isOnline ? "🟢 Atendendo (Normal)" : isLunch ? `🍽️ Almoço (volta ${loggedUser.returnTime})` : "⚪ Offline"}
+          </button>
+          <button class="btn-top" onclick="openSimModal()">📲 Simular Cliente</button>
+          <button class="btn-top btn-logout" onclick="logout()">Sair</button>
+        `;
+        updateTopAlertsUI();
+        gestorView.classList.add("hidden");
+        chatView.classList.remove("hidden");
+        renderChatInterface();
+      }
+    }
+
+    function switchGestorTab(tab) { gestorTab = tab; renderApp(); }
+
+    // ====== STATUS DO ATENDENTE (APENAS NORMAL OU ALMOÇO/PAUSA) ======
+    function openAgentStatusModal() {
+      const st = loggedUser.status;
+      document.getElementById("agentStatusBody").innerHTML = `
+        <p style="font-size:12.5px;color:var(--muted);">Escolha seu status atual (sem IA quando houver colegas atendendo):</p>
+        <div class="mode-option ${st === "online" ? "selected" : ""}" onclick="setAgentStatus('online')">
+          <strong>🟢 Atendendo (Normal)</strong>
+          <span>Atendimento humano normal. Se eu estava em almoço, meus clientes cobertos por colegas voltam para mim!</span>
+        </div>
+        <div class="mode-option ${st === "lunch" ? "selected" : ""}" onclick="setAgentStatus('lunch')">
+          <strong>🍽️ Almoço / Pausa</strong>
+          <span>Meus clientes que chamarem vão para a Espera como pedido de Ajuda para um colega online cobrir até eu voltar (ou a IA avisa minha volta se todos estiverem em pausa).</span>
+        </div>
+        <div class="field" style="${loggedUser.status === "lunch" ? "" : "display:none;"}">
+          <label>Horário que você volta do almoço/pausa:</label>
+          <input type="time" value="${loggedUser.returnTime || "13:30"}" onchange="loggedUser.returnTime=this.value; renderApp();" />
+        </div>
+        <div class="mode-option ${st === "offline" ? "selected" : ""}" onclick="setAgentStatus('offline')">
+          <strong>⚪ Offline (Fim de expediente)</strong>
+          <span>Encerrei meu turno por hoje.</span>
+        </div>
+        <button class="btn-send" onclick="closeModal('modalAgentStatus')">Concluir</button>
+      `;
+      openModal("modalAgentStatus");
+    }
+
+    function setAgentStatus(newStatus) {
+      const prev = loggedUser.status;
+      loggedUser.status = newStatus;
+      if (newStatus === "lunch" && !loggedUser.returnTime) loggedUser.returnTime = "13:30";
+
+      // SE VOLTOU DO ALMOÇO PARA ATENDENDO NORMAL:
+      if (prev === "lunch" && newStatus === "online") {
+        let returnedCount = 0;
+        chats.forEach(c => {
+          if (c.agentId === loggedUser.id) {
+            if (c.status === "waiting_help") {
+              c.status = "active";
+              returnedCount++;
+            }
+            if (c.helperId) {
+              const helper = getUser(c.helperId);
+              c.messages.push({
+                from: "system",
+                text: `🟢 ${loggedUser.name} voltou do almoço e reassumiu este atendimento (cobertura de ${helper ? helper.name : "colega"} encerrada).`,
+                time: nowTime()
+              });
+              c.helperId = null;
+              returnedCount++;
+            }
+          }
+        });
+        if (returnedCount > 0) {
+          alert(`🟢 Bem-vindo(a) de volta, ${loggedUser.name}!\n\n${returnedCount} atendimento(s) que estavam em pausa/cobertura voltaram automaticamente para você (com a conversa dos colegas destacada em azul).`);
+        }
+      }
+
+      renderApp();
+      openAgentStatusModal();
+    }
+
+    // ====== + NOVO CONTATO ======
+    function openNewContactModal() {
+      const connectedChips = chips.filter(ch => ch.status === "conectado");
+      document.getElementById("newContactChip").innerHTML = connectedChips.map(ch =>
+        `<option value="${ch.id}">${escapeHtml(ch.phone)} — ${escapeHtml(ch.role)}</option>`
+      ).join("");
+      document.getElementById("newContactPhone").value = "";
+      document.getElementById("newContactName").value = "";
+      updateNewContactStores();
+      openModal("modalNewContact");
+    }
+
+    function updateNewContactStores() {
+      const chipId = document.getElementById("newContactChip").value;
+      const chip = chips.find(c => c.id === chipId);
+      const allowed = chip && chip.storeIds.length > 0
+        ? stores.filter(s => chip.storeIds.includes(s.id) && s.active)
+        : stores.filter(s => s.active);
+      document.getElementById("newContactStore").innerHTML = allowed.map(s =>
+        `<option value="${s.id}">${escapeHtml(s.name)}</option>`
+      ).join("");
+    }
+
+    function createNewContactChat() {
+      const phone = document.getElementById("newContactPhone").value.trim();
+      const name = document.getElementById("newContactName").value.trim() || phone;
+      const chipId = document.getElementById("newContactChip").value;
+      const storeId = document.getElementById("newContactStore").value;
+
+      if (!phone) { alert("Digite o telefone do contato."); return; }
+
+      // Verifica se já existe conversa aberta com o mesmo telefone na mesma loja
+      let existing = chats.find(c => c.clientPhone === phone && c.storeId === storeId && c.status !== "archived");
+      if (!existing) {
+        existing = {
+          id: Date.now(),
+          clientName: name,
+          clientPhone: phone,
+          storeId, chipId,
+          sector: loggedUser.role === "agent" ? loggedUser.sector : "Vendas",
+          agentId: loggedUser.role === "agent" ? loggedUser.id : 1,
+          helperId: null,
+          status: "active",
+          lastTime: nowTime(),
+          waitingSeconds: 0, unreadCount: 0, ignorePending: true, aiTyping: false,
+          lastAwayNoticeAt: 0, isOutOfHoursAI: false,
+          messages: [
+            { from: "system", text: `📲 Conversa iniciada por ${loggedUser.name} via + Novo Contato (${getStore(storeId).name}).`, time: nowTime() }
+          ]
+        };
+        chats.unshift(existing);
+      }
+
+      selectedChatId = existing.id;
+      closeModal("modalNewContact");
+      if (loggedUser.role === "gestor") gestorTab = "chats";
+      renderApp();
+      setTimeout(() => { const inp = document.getElementById("msgInput"); if (inp) inp.focus(); }, 100);
+    }
+
+    // ====== BOTÃO 🚨 EMERGÊNCIA ======
+    let emergencyMode = "waiting"; // 'waiting' | 'overdue10'
+    function openEmergencyModal() {
+      emergencyMode = "waiting";
+      renderEmergencyModal();
+      openModal("modalEmergency");
+    }
+
+    function getEmergencyTargets() {
+      if (emergencyMode === "waiting") {
+        return getWaitingChats();
+      }
+      // Mais de 10 minutos (600s) sem resposta que NÃO estão na espera
+      return chats.filter(c => c.status === "active" && isWaitingReply(c) && c.waitingSeconds >= 600);
+    }
+
+    function renderEmergencyModal() {
+      const targets = getEmergencyTargets();
+      const defaultMsg = emergencyMode === "waiting"
+        ? "Olá! Obrigado por aguardar 😊 Estamos com muitos atendimentos simultâneos no momento, mas já já vamos te atender.\n\nSe quiser ir adiantando e vendo nossas opções, acesse nosso catálogo:\n{link_catalogo}"
+        : "Olá! Nosso servidor de atendimento está um pouco lento no momento, mas já estamos normalizando. Vamos apenas reiniciar rapidamente o sistema e já voltamos a falar com você.\n\nMuito obrigado por aguardar! 🙏";
+
+      document.getElementById("emergencyBody").innerHTML = `
+        <div class="emerg-tab-row">
+          <button class="emerg-tab-btn ${emergencyMode === "waiting" ? "active" : ""}" onclick="emergencyMode='waiting'; renderEmergencyModal();">
+            🔔 Na Espera (${getWaitingChats().length})
+          </button>
+          <button class="emerg-tab-btn ${emergencyMode === "overdue10" ? "active" : ""}" onclick="emergencyMode='overdue10'; renderEmergencyModal();">
+            ⏰ +10 min Sem Resposta (${chats.filter(c => c.status === "active" && isWaitingReply(c) && c.waitingSeconds >= 600).length})
+          </button>
+        </div>
+
+        <p style="font-size:12px;color:#475569;">
+          ${emergencyMode === "waiting"
+            ? "Envia para os clientes da Espera <strong>SEM tirar eles da espera</strong> e sem apagar notificações. O trecho <code>{link_catalogo}</code> troca automaticamente para Mundo Carol ou MC Embalagens!"
+            : "Envia para clientes em atendimento que estão há mais de 10 minutos aguardando resposta (fora da espera)."}
+        </p>
+
+        <div class="field">
+          <label>Destinatários (padrão: Todos marcados — desmarque se quiser enviar individual)</label>
+          <div class="emerg-target-list">
+            ${targets.length === 0
+              ? `<span style="font-size:12px;color:#94a3b8;">Nenhum cliente nesta condição no momento.</span>`
+              : targets.map(c => {
+                  const st = getStore(c.storeId);
+                  return `
+                    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
+                      <input type="checkbox" class="emerg-chk" value="${c.id}" checked />
+                      <strong>${escapeHtml(c.clientName)}</strong>
+                      <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name.split("—")[0].trim())}</span>
+                      <span style="color:#dc2626;margin-left:auto;font-size:11px;">⏱️ ${formatWaitShort(c.waitingSeconds)}</span>
+                    </label>
+                  `;
+                }).join("")
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Texto da mensagem (editável na hora):</label>
+          <textarea id="emergencyMsgInput" rows="5">${escapeHtml(defaultMsg)}</textarea>
+        </div>
+
+        <button class="btn-send" style="background:#dc2626;" onclick="sendEmergencyMessages()" ${targets.length === 0 ? "disabled" : ""}>
+          🚨 Disparar Emergência Agora (${targets.length})
+        </button>
+      `;
+    }
+
+    function sendEmergencyMessages() {
+      const rawText = document.getElementById("emergencyMsgInput").value.trim();
+      if (!rawText) return;
+      const checkedIds = [...document.querySelectorAll(".emerg-chk:checked")].map(el => Number(el.value));
+      if (checkedIds.length === 0) { alert("Selecione pelo menos um cliente."); return; }
+
+      checkedIds.forEach(cid => {
+        const chat = chats.find(c => c.id === cid);
+        if (!chat) return;
+        const st = getStore(chat.storeId);
+        const finalMsg = rawText.replace(/\{link_catalogo\}/g, st.catalogUrl || "nosso site");
+        chat.messages.push({
+          from: "agent",
+          senderName: "🚨 Aviso Emergência (Gestor)",
+          isGestorSilent: true, // NÃO tira da espera e NÃO altera pendência!
+          text: finalMsg,
+          time: nowTime()
+        });
+      });
+
+      closeModal("modalEmergency");
+      alert(`🚨 Mensagem de emergência enviada para ${checkedIds.length} cliente(s)!\n\nNinguém foi removido da Espera nem perdeu prioridade.`);
+      renderApp();
+    }
+
+    // ====== CENTRAL DE ESPERA (INCLUINDO PEDIDOS DE AJUDA DO ALMOÇO!) ======
+    function openQueueModal() { renderQueueModal(); openModal("modalQueue"); }
+
+    function renderQueueModal() {
+      const waiting = getWaitingChats();
+      const overdueCount = waiting.filter(isOverdue).length;
+      const isGestor = loggedUser.role === "gestor";
+      document.getElementById("queueModalTitle").textContent = isGestor
+        ? "🔔 Central de Espera (Informativo do Gestor)"
+        : "🔔 Central de Espera — Puxar ou Ajudar Colega";
+
+      document.getElementById("queueModalBody").innerHTML = `
+        ${isGestor ? `
+          <div style="background:#fef3c7;border:1px solid #fde68a;color:#92400e;padding:9px 12px;border-radius:8px;font-size:12px;">
+            👁️ <strong>Visão do Gestor:</strong> Abrir ou responder <strong>não</strong> tira o cliente da espera e <strong>não</strong> apaga a bolinha verde da equipe.
+          </div>
+        ` : ""}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);">
+          <span style="font-size:12px;color:#475569;">
+            🔊 Beep após <strong>${systemSettings.queueAlertMinutes} min</strong> •
+            ${overdueCount > 0 ? `<strong style="color:#dc2626;">${overdueCount} atrasada(s)</strong>` : "Nenhuma atrasada"}
+          </span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-sm" onclick="fastForwardWait()">⏩ +2 min (Testar Beep)</button>
+            <button class="btn-sm" onclick="toggleMuteSound()">${systemSettings.soundMuted ? "🔇 Mudo" : "🔊 Som Ativo"}</button>
+          </div>
+        </div>
+
+        ${waiting.length === 0
+          ? `<div style="text-align:center;padding:30px;color:#64748b;font-size:14px;">🎉 Nenhum cliente aguardando na Central de Espera!</div>`
+          : waiting.map(c => {
+              const st = getStore(c.storeId);
+              const owner = getUser(c.agentId);
+              const isHelp = c.status === "waiting_help";
+              const overdue = isOverdue(c);
+              const lastClientMsg = [...c.messages].reverse().find(m => m.from === "client");
+              return `
+                <div class="queue-card ${isHelp ? "help-req" : overdue ? "overdue" : ""}">
+                  <div style="flex:1;min-width:0;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <strong>${escapeHtml(c.clientName)}</strong>
+                      <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name)}</span>
+                      ${isHelp ? `<span class="pill pill-blue">🤝 Ajuda p/ ${owner ? escapeHtml(owner.name) : "Colega"} (volta ${owner ? owner.returnTime : "?"})</span>` : ""}
+                    </div>
+                    <div style="font-size:12px;color:#475569;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                      "${lastClientMsg ? escapeHtml(lastClientMsg.text) : "Iniciou contato"}"
+                    </div>
+                    <div style="margin-top:5px;display:flex;gap:8px;align-items:center;">
+                      <span class="pill ${overdue ? "pill-red" : "pill-blue"}">⏱️ Esperando: ${formatWait(c.waitingSeconds)}</span>
+                      <small style="color:#64748b;">${escapeHtml(c.clientPhone)}</small>
+                    </div>
+                  </div>
+                  ${isGestor
+                    ? `<button class="btn-sm" style="padding:8px 12px;" onclick="gestorViewWaitingChat(${c.id})">👁️ Ver Chat</button>`
+                    : isHelp
+                      ? `<button class="btn-sm" style="background:#2563eb;color:#fff;border:none;padding:9px 14px;" onclick="helpFromQueue(${c.id})">🤝 Ajudar</button>`
+                      : `<button class="btn-sm btn-primary-sm" style="padding:9px 14px;" onclick="pullFromQueue(${c.id})">✋ Puxar</button>`}
+                </div>
+              `;
+            }).join("")
+        }
+      `;
+    }
+
+    function gestorViewWaitingChat(chatId) { selectedChatId = chatId; closeModal("modalQueue"); gestorTab = "chats"; renderApp(); }
+
+    function pullFromQueue(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      if (!chat) return;
+      chat.agentId = loggedUser.id;
+      chat.helperId = null;
+      chat.sector = loggedUser.sector;
+      chat.status = "active";
+      chat.unreadCount = 0;
+      chat.messages.push({ from: "system", text: `✋ ${loggedUser.name} puxou o atendimento da Central de Espera.`, time: nowTime() });
+      selectedChatId = chat.id;
+      closeModal("modalQueue");
+      renderApp();
+    }
+
+    // COBERTURA TEMPORÁRIA DE ALMOÇO (NÃO MUDA DONO!)
+    function helpFromQueue(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      if (!chat) return;
+      const owner = getUser(chat.agentId);
+      chat.helperId = loggedUser.id;
+      chat.status = "active";
+      chat.unreadCount = 0;
+      chat.messages.push({
+        from: "system",
+        text: `🤝 ${loggedUser.name} iniciou cobertura temporária para ${owner ? owner.name : "colega"} (volta às ${owner ? owner.returnTime : "?"}).`,
+        time: nowTime()
+      });
+      dailyHelpLogs.push({ agentId: loggedUser.id, clientName: chat.clientName, storeId: chat.storeId, time: nowTime() });
+      selectedChatId = chat.id;
+      closeModal("modalQueue");
+      renderApp();
+    }
+
+    function fastForwardWait() {
+      chats.forEach(c => {
+        if (c.status !== "archived" && (isWaitingInQueue(c) || isWaitingReply(c))) c.waitingSeconds += 120;
+      });
+      if (getVisibleOverdueChats().length > 0) playAlertBeep();
+      updateTopAlertsUI();
+      renderQueueModal();
+      renderChatList();
+    }
+
+    function toggleMuteSound() {
+      systemSettings.soundMuted = !systemSettings.soundMuted;
+      if (!systemSettings.soundMuted) playAlertBeep();
+      renderQueueModal();
+    }
+
+    // ====== SIMULADOR DE CLIENTE NOVO (ABERTO vs ALMOÇO TODOS vs FORA DO HORÁRIO) ======
+    function openSimModal() {
+      const connectedChips = chips.filter(ch => ch.status === "conectado");
+      document.getElementById("simChipSelect").innerHTML = connectedChips.map(ch =>
+        `<option value="${ch.id}">${escapeHtml(ch.phone)} — ${escapeHtml(ch.role)}</option>`
+      ).join("");
+      updateSimStoreOptions();
+      openModal("modalSimIncoming");
+    }
+
+    function updateSimStoreOptions() {
+      const chipId = document.getElementById("simChipSelect").value;
+      const chip = chips.find(c => c.id === chipId);
+      const allowed = chip && chip.storeIds.length > 0
+        ? stores.filter(s => chip.storeIds.includes(s.id))
+        : stores.filter(s => s.active);
+      document.getElementById("simStoreSelect").innerHTML = allowed.map(s =>
+        `<option value="${s.id}">${escapeHtml(s.name)}</option>`
+      ).join("");
+    }
+
+    function runIncomingSimulation() {
+      const clockMode = document.getElementById("simClockMode").value;
+      const chipId = document.getElementById("simChipSelect").value;
+      const storeId = document.getElementById("simStoreSelect").value;
+      const clientName = document.getElementById("simClientName").value.trim() || "Cliente Novo";
+      const qText = document.getElementById("simQuestionText").value.trim();
+
+      const st = getStore(storeId);
+      const chip = chips.find(ch => ch.id === chipId);
+      const activeAgents = users.filter(u => u.role === "agent" && u.status === "online");
+      const lunchAgents = users.filter(u => u.role === "agent" && u.status === "lunch");
+
+      const newChat = {
+        id: Date.now(),
+        clientName,
+        clientPhone: "(11) 9" + Math.floor(1000 + Math.random() * 8999) + "-" + Math.floor(1000 + Math.random() * 8999),
+        storeId, chipId, sector: "Aguardando", agentId: null, helperId: null,
+        status: "waiting",
+        lastTime: nowTime(), waitingSeconds: 0, unreadCount: 1, ignorePending: false,
+        aiTyping: true, lastAwayNoticeAt: 0, isOutOfHoursAI: (clockMode === "closed"),
+        messages: [{ from: "client", text: qText, time: nowTime() }]
+      };
+
+      chats.unshift(newChat);
+      closeModal("modalSimIncoming");
+      updateTopAlertsUI();
+      if (loggedUser.role === "gestor" && gestorTab !== "chats") renderApp();
+      else renderChatList();
+
+      setTimeout(() => {
+        newChat.aiTyping = false;
+
+        if (clockMode === "closed") {
+          // FORA DO HORÁRIO -> IA COM MENU 1 A 5 + LINKS REAIS + TRAVA 15 MIN
+          const nextOpen = getNextOpeningText();
+          newChat.lastAwayNoticeAt = Date.now();
+          newChat.messages.push({
+            from: "ia",
+            senderName: `🤖 IA Plantão (${st.name})`,
+            text:
+              `Olá ${getGreeting()}! No momento estamos fora do horário de atendimento da *${st.name}* (retornamos *${nextOpen}*). Deixe seu recado ou dúvida que retornamos bem rapidinho quando voltarmos!\n\n` +
+              `Estou preparada aqui para te auxiliar em muitas dúvidas frequentes. Digite o *número* da opção ou escreva o que precisa:\n` +
+              `1️⃣ Nosso catálogo de modelos e valores\n` +
+              `2️⃣ Garantia da entrega (dias e horários)\n` +
+              `3️⃣ Saber status do seu pedido\n` +
+              `4️⃣ Previsão de entrega do seu pedido\n` +
+              `5️⃣ Nosso horário de atendimento`,
+            time: nowTime()
+          });
+        } else if (activeAgents.length > 0) {
+          // HORÁRIO NORMAL COM ATENDENTE ONLINE -> RECEPÇÃO + CENTRAL DE ESPERA
+          const welcome = (chip ? chip.welcomeMsg : `Oi {saudacao}, somos da ${st.name}!`).replace("{saudacao}", getGreeting());
+          newChat.messages.push({
+            from: "ia", senderName: `Recepção (${chip ? chip.phone : st.name})`, text: welcome, time: nowTime()
+          });
+        } else if (lunchAgents.length > 0) {
+          // TODOS EM ALMOÇO / PAUSA -> IA AVISA RETORNO MAIS PRÓXIMO (SEM MENU 1-5 + TRAVA 15 MIN)
+          const earliest = getEarliestLunchReturn();
+          newChat.lastAwayNoticeAt = Date.now();
+          newChat.messages.push({
+            from: "ia",
+            senderName: `🤖 IA Almoço (${st.name})`,
+            text: `Olá ${getGreeting()}! Todos os nossos atendentes nesse momento estão em horário de almoço/pausa, com previsão de volta a partir das *${earliest}*.\n\nDeixe aqui sua dúvida ou informação que, quando o atendente voltar, vai te responder bem rapidinho! 😊`,
+            time: nowTime()
+          });
+        } else {
+          // TODOS OFFLINE NO HORÁRIO
+          newChat.messages.push({
+            from: "ia", senderName: `🤖 IA (${st.name})`,
+            text: `Olá ${getGreeting()}! No momento não há atendentes disponíveis. Deixe sua mensagem que retornaremos em breve!`,
+            time: nowTime()
+          });
+        }
+
+        updateTopAlertsUI();
+        if (document.getElementById("modalQueue").classList.contains("open")) renderQueueModal();
+        if (selectedChatId === newChat.id) renderActiveChat();
+        renderChatList();
+      }, systemSettings.aiDelayMs);
+    }
+
+    // SIMULAR NOVA MENSAGEM DO CLIENTE DENTRO DO CHAT (TESTA MENU 1-5, TRAVA 15 MIN E AJUDA DE ALMOÇO)
+    function simulateClientReplyInChat(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      const sample = chat.isOutOfHoursAI ? "1" : "Oi, consegue confirmar para mim?";
+      const txt = prompt(
+        chat.isOutOfHoursAI
+          ? "Digite a mensagem do cliente (ex: 1, 2, 3, 4 ou 5 para testar o Menu da IA):"
+          : "Digite a mensagem simulada do cliente:",
+        sample
+      );
+      if (!txt) return;
+
+      chat.ignorePending = false;
+      chat.waitingSeconds = 0;
+      chat.lastTime = nowTime();
+      if (selectedChatId !== chatId || loggedUser.role === "gestor") chat.unreadCount += 1;
+
+      const owner = getUser(chat.agentId);
+      const isHelpMsg = Boolean(chat.helperId) || (owner && owner.status === "lunch");
+      chat.messages.push({ from: "client", text: txt, time: nowTime(), isHelpMsg });
+
+      const st = getStore(chat.storeId);
+      const activeAgents = users.filter(u => u.role === "agent" && u.status === "online");
+
+      // CASO 1: Dono está em almoço e existe colega online -> vai pra Espera como AJUDA!
+      if (owner && owner.status === "lunch" && activeAgents.length > 0 && !chat.helperId) {
+        chat.status = "waiting_help";
+        chat.messages.push({
+          from: "system",
+          text: `🍽️ ${owner.name} está em almoço/pausa. Pedido de ajuda enviado para a Central de Espera!`,
+          time: nowTime()
+        });
+        updateTopAlertsUI();
+        renderChatList();
+        renderActiveChat();
+        return;
+      }
+
+      // CASO 2: Chat fora do horário -> IA responde opções 1 a 5 (ou ignora se já avisou há < 15 min)
+      if (chat.isOutOfHoursAI) {
+        const clean = txt.trim().toLowerCase();
+        const isMenuPick = ["1","2","3","4","5"].includes(clean) || clean.includes("catalogo") || clean.includes("pedido") || clean.includes("entrega") || clean.includes("horario");
+        const canRepeatNotice = (Date.now() - (chat.lastAwayNoticeAt || 0)) >= systemSettings.awayCooldownMs;
+
+        if (isMenuPick || canRepeatNotice) {
+          chat.aiTyping = true;
+          renderChatList(); renderActiveChat();
+          setTimeout(() => {
+            chat.aiTyping = false;
+            let reply = "";
+            if (clean === "1" || clean.includes("catalogo")) {
+              reply = `Aqui está o nosso catálogo oficial de modelos e valores da *${st.name}*:\n${st.catalogUrl || "Consulte com nossa equipe."} 🎁`;
+            } else if (clean === "2" || clean.includes("garantia")) {
+              reply = `Sobre nossa garantia de entrega:\n${st.deliveryGuarantee} 🚚✅`;
+            } else if (clean === "3" || clean === "4" || clean.includes("pedido") || clean.includes("status")) {
+              reply = `${st.trackingInfo} 📦`;
+            } else if (clean === "5" || clean.includes("horario")) {
+              reply = `Nosso horário de atendimento na *${st.name}*:\n${st.hoursText} 🕒`;
+            } else {
+              chat.lastAwayNoticeAt = Date.now();
+              reply = `Já anotei sua mensagem! Retornamos *${getNextOpeningText()}*. Se quiser adiantar, pode digitar um número de *1 a 5* do menu acima! 😊`;
+            }
+            chat.messages.push({ from: "ia", senderName: `🤖 IA Plantão (${st.name})`, text: reply, time: nowTime() });
+            chat.waitingSeconds = 0;
+            updateTopAlertsUI();
+            renderChatList();
+            if (selectedChatId === chat.id) renderActiveChat();
+          }, systemSettings.aiDelayMs);
+          return;
+        }
+      }
+
+      // CASO 3: Todos em almoço (trava de 15 min!)
+      if (activeAgents.length === 0 && users.some(u => u.role === "agent" && u.status === "lunch")) {
+        const canSend = (Date.now() - (chat.lastAwayNoticeAt || 0)) >= systemSettings.awayCooldownMs;
+        if (canSend) {
+          chat.aiTyping = true;
+          renderChatList(); renderActiveChat();
+          setTimeout(() => {
+            chat.aiTyping = false;
+            chat.lastAwayNoticeAt = Date.now();
+            chat.messages.push({
+              from: "ia", senderName: `🤖 IA Almoço (${st.name})`,
+              text: `Todos os nossos atendentes estão em horário de almoço/pausa (retorno a partir das *${getEarliestLunchReturn()}*). Deixe sua dúvida que já já respondemos!`,
+              time: nowTime()
+            });
+            renderChatList();
+            if (selectedChatId === chat.id) renderActiveChat();
+          }, systemSettings.aiDelayMs);
+          return;
+        }
+      }
+
+      updateTopAlertsUI();
+      renderChatList();
+      renderActiveChat();
+    }
+
+    // ====== PAINEL DO GESTOR & RELATÓRIO DO DIA ======
+    function renderGestorDashboard() {
+      const agentsOnly = users.filter(u => u.role === "agent");
+      const onlineCount = agentsOnly.filter(a => a.status === "online").length;
+      const lunchCount = agentsOnly.filter(a => a.status === "lunch").length;
+      const waitingQueue = getWaitingChats();
+      const overdueAll = getVisibleOverdueChats();
+
+      document.getElementById("gestorView").innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="label">Atendentes Ativos / Almoço</span>
+            <strong class="num">${onlineCount} 🟢 <small style="font-size:15px;color:#d97706;">(${lunchCount} almoço)</small></strong>
+          </div>
+          <div class="stat-card ${waitingQueue.length > 0 ? "alert" : ""}">
+            <span class="label">Na Central de Espera</span>
+            <strong class="num">${waitingQueue.length}</strong>
+          </div>
+          <div class="stat-card ${overdueAll.length > 0 ? "alert" : ""}">
+            <span class="label">Atrasadas Sem Resposta</span>
+            <strong class="num">${overdueAll.length}</strong>
+          </div>
+          <div class="stat-card">
+            <span class="label">Tempo Alerta / Feriado</span>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">
+              <input type="number" min="1" max="60" value="${systemSettings.queueAlertMinutes}" onchange="systemSettings.queueAlertMinutes=Number(this.value)||5; updateTopAlertsUI();" style="width:55px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-weight:700;" /> min
+              <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" ${systemSettings.isHolidayToday ? "checked" : ""} onchange="systemSettings.isHolidayToday=this.checked" /> Feriado Hoje
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2>👥 Equipe & Horário Automático Offline</h2>
+            <button class="btn-sm" onclick="simulateAllLunch()">🍽️ Simular Todos no Almoço</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Atendente</th><th>Setor</th><th>Status Atual</th><th>Volta Almoço</th><th>Offline Auto às</th><th>Atendendo</th><th>Ação</th></tr>
+            </thead>
+            <tbody>
+              ${agentsOnly.map(a => `
+                <tr>
+                  <td><strong>${escapeHtml(a.name)}</strong></td>
+                  <td>${escapeHtml(a.sector)}</td>
+                  <td>
+                    <span class="pill ${a.status === "online" ? "pill-green" : a.status === "lunch" ? "pill-amber" : "pill-gray"}">
+                      ${a.status === "online" ? "🟢 Atendendo" : a.status === "lunch" ? "🍽️ Almoço" : "⚪ Offline"}
+                    </span>
+                  </td>
+                  <td>${a.status === "lunch" ? escapeHtml(a.returnTime || "13:30") : "—"}</td>
+                  <td><input type="time" value="${a.autoOfflineTime}" onchange="getUser(${a.id}).autoOfflineTime=this.value" style="padding:3px 6px;border:1px solid var(--border);border-radius:5px;" /></td>
+                  <td>${chats.filter(c => c.agentId === a.id && c.status === "active").length}</td>
+                  <td style="display:flex;gap:5px;">
+                    <button class="btn-sm" onclick="getUser(${a.id}).status='online';renderGestorDashboard();">Online</button>
+                    <button class="btn-sm" onclick="getUser(${a.id}).status='lunch'; getUser(${a.id}).returnTime=getUser(${a.id}).returnTime||'13:30'; renderGestorDashboard();">Almoço</button>
+                    <button class="btn-sm" onclick="getUser(${a.id}).status='offline';renderGestorDashboard();">Offline</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header"><h2>🏪 Lojas, Links Oficiais & Horários (Até 4 Lojas)</h2></div>
+          <div class="stores-grid">
+            ${stores.map(s => {
+              const storeChips = chips.filter(c => c.storeIds.includes(s.id) && c.inUse && c.status === "conectado");
+              return `
+                <div class="store-box ${s.active ? "" : "inactive"}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="tag" style="background:${s.bg};color:${s.color};font-size:12px;">${escapeHtml(s.name)}</span>
+                    <span class="pill ${s.active ? "pill-green" : "pill-gray"}">${s.active ? "Ativa" : "Inativa"}</span>
+                  </div>
+                  <div style="font-size:11.5px;color:#475569;"><strong>Chips ativos:</strong> ${storeChips.length > 0 ? storeChips.map(c => escapeHtml(c.phone)).join(", ") : "Nenhum"}</div>
+                  <div style="font-size:11.5px;color:#475569;word-break:break-all;"><strong>Catálogo:</strong> ${escapeHtml(s.catalogUrl || "Não configurado")}</div>
+                  <div style="font-size:11.5px;color:#475569;"><strong>Horários:</strong> ${escapeHtml(s.hoursText)}</div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn-sm" onclick="openEditStore('${s.id}')">⚙️ Editar Loja / Links</button>
+                    <button class="btn-sm" onclick="getStore('${s.id}').active=!getStore('${s.id}').active;renderGestorDashboard();">${s.active ? "Desativar" : "Ativar"}</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2>📱 Chips WhatsApp & Vinculação Livre</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="btn-sm" onclick="testWatchdogPing()">🧪 Testar Envio p/ Gestor</button>
+              <button class="btn-sm btn-primary-sm" onclick="addNewChip()">+ Conectar Novo Chip</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Chip / Número</th><th>Empresas que atende</th><th>Recepção Automática</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>
+              ${chips.map(ch => `
+                <tr>
+                  <td>
+                    <strong>${escapeHtml(ch.phone)}</strong><br/>
+                    <small style="color:#64748b;">${escapeHtml(ch.role)}</small><br/>
+                    ${ch.inUse && ch.status === "conectado" ? `<span class='pill pill-green' style="margin-top:4px;">⭐ Em Uso</span>` : `<span class='pill pill-gray' style="margin-top:4px;">Standby</span>`}
+                  </td>
+                  <td>
+                    <div class="chip-stores-checks">
+                      ${stores.map(s => `
+                        <label class="chip-store-chk">
+                          <input type="checkbox" ${ch.storeIds.includes(s.id) ? "checked" : ""} onchange="toggleChipStore('${ch.id}', '${s.id}', this.checked)" />
+                          <span class="tag" style="background:${s.bg};color:${s.color};">${escapeHtml(s.name.split("—")[0].trim())}</span>
+                        </label>
+                      `).join("")}
+                    </div>
+                  </td>
+                  <td style="max-width:230px;">
+                    <div style="font-size:11.5px;color:#334155;">"${escapeHtml(ch.welcomeMsg.slice(0, 65))}..."</div>
+                    <button class="btn-sm" style="margin-top:4px;font-size:11px;padding:2px 7px;" onclick="openEditChipWelcome('${ch.id}')">✏️ Editar Recepção</button>
+                  </td>
+                  <td><span class="pill ${ch.status === "conectado" ? "pill-green" : "pill-red"}">${ch.status === "conectado" ? "🟢 Conectado" : "🔴 Caiu"}</span></td>
+                  <td style="display:flex;gap:5px;flex-wrap:wrap;">
+                    ${ch.status === "conectado"
+                      ? `<button class="btn-sm ${ch.inUse ? "" : "btn-primary-sm"}" onclick="toggleChipInUse('${ch.id}')">${ch.inUse ? "Pausar" : "Ativar"}</button>
+                         <button class="btn-sm btn-danger-sm" onclick="chBan('${ch.id}')">Simular Queda</button>`
+                      : `<button class="btn-sm" onclick="chQR('${ch.id}')">📷 Novo QR</button>`}
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // ====== RELATÓRIO COMPLETO DO DIA (GESTOR) ======
+    function renderGestorReport() {
+      const agentsOnly = users.filter(u => u.role === "agent");
+      const totalToday = chats.length;
+      const finishedToday = chats.filter(c => c.status === "archived").length;
+      const activeToday = chats.filter(c => c.status === "active").length;
+      const waitingToday = chats.filter(isWaitingInQueue).length;
+
+      document.getElementById("gestorView").innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card"><span class="label">Total Atendimentos Hoje</span><strong class="num">${totalToday}</strong></div>
+          <div class="stat-card"><span class="label">Em Andamento</span><strong class="num">${activeToday}</strong></div>
+          <div class="stat-card"><span class="label">Finalizados Hoje</span><strong class="num" style="color:var(--success);">${finishedToday}</strong></div>
+          <div class="stat-card"><span class="label">Ainda na Espera</span><strong class="num" style="color:var(--danger);">${waitingToday}</strong></div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2>🏆 Produtividade por Vendedor (Clientes Atendidos no Dia)</h2>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Vendedor / Atendente</th><th>Setor</th><th>Total Clientes Atendidos</th><th>Em Andamento</th><th>Finalizados</th><th>Ajudas no Almoço 🤝</th><th>Ação</th></tr>
+            </thead>
+            <tbody>
+              ${agentsOnly.map(a => {
+                const myChats = chats.filter(c => c.agentId === a.id);
+                const activeC = myChats.filter(c => c.status === "active").length;
+                const closedC = myChats.filter(c => c.status === "archived").length;
+                const helpsC = dailyHelpLogs.filter(h => h.agentId === a.id).length;
+                return `
+                  <tr>
+                    <td><strong>${escapeHtml(a.name)}</strong></td>
+                    <td>${escapeHtml(a.sector)}</td>
+                    <td><strong style="font-size:15px;color:var(--primary);">${myChats.length}</strong></td>
+                    <td>${activeC}</td>
+                    <td><span class="pill pill-green">${closedC}</span></td>
+                    <td><span class="pill pill-blue">${helpsC} cobertura(s)</span></td>
+                    <td><button class="btn-sm" onclick="gestorFilterAgentChats(${a.id})">💬 Ver Bate-papos</button></td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2>📋 Relatório Completo de Cada Atendimento do Dia</h2>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Última Interação</th><th>Cliente</th><th>Empresa / Chip</th><th>Vendedor</th><th>Msgs</th><th>Status</th><th>Auditoria</th></tr>
+            </thead>
+            <tbody>
+              ${chats.map(c => {
+                const st = getStore(c.storeId);
+                const ag = getUser(c.agentId);
+                const hp = getUser(c.helperId);
+                const chip = chips.find(ch => ch.id === c.chipId);
+                return `
+                  <tr>
+                    <td><strong>${c.lastTime || "—"}</strong></td>
+                    <td><strong>${escapeHtml(c.clientName)}</strong><br><small style="color:#64748b;">${escapeHtml(c.clientPhone)}</small></td>
+                    <td>
+                      <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name)}</span><br/>
+                      <small style="color:#64748b;">${chip ? escapeHtml(chip.phone) : "—"}</small>
+                    </td>
+                    <td>
+                      ${ag ? escapeHtml(ag.name) : "—"}
+                      ${hp ? `<br><span class="pill pill-blue">🤝 Ajuda: ${escapeHtml(hp.name)}</span>` : ""}
+                    </td>
+                    <td>${c.messages.length}</td>
+                    <td>
+                      ${c.status === "archived"
+                        ? `<span class="pill pill-green">✓ Finalizado</span>`
+                        : c.status === "active"
+                          ? `<span class="pill pill-blue">💬 Em Andamento</span>`
+                          : `<span class="pill pill-red">🔔 Na Espera</span>`}
+                    </td>
+                    <td><button class="btn-sm" onclick="gestorViewWaitingChat(${c.id})">👁️ Ver Bate-papo</button></td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function gestorFilterAgentChats(agentId) {
+      gestorAgentFilter = String(agentId);
+      gestorTab = "chats";
+      const first = chats.find(c => c.agentId === agentId);
+      selectedChatId = first ? first.id : null;
+      renderApp();
+    }
+
+    function simulateAllLunch() {
+      users.forEach(u => {
+        if (u.role === "agent") { u.status = "lunch"; if (!u.returnTime) u.returnTime = "13:30"; }
+      });
+      alert("Todos os atendentes foram colocados em Almoço/Pausa! Clique em '📲 Simular' no topo para testar a IA avisando a volta a partir de 13:30.");
+      renderGestorDashboard();
+    }
+
+    function testWatchdogPing() {
+      const activeChips = chips.filter(c => c.status === "conectado" && c.inUse);
+      const banned = chips.filter(c => c.status === "banido");
+      alert(
+        `🧪 Teste de Saúde dos WhatsApps:\n\n` +
+        `• Chips ativos respondendo: ${activeChips.length}\n` +
+        `• Chips caídos: ${banned.length}\n` +
+        (banned.length > 0 ? `🚨 ALERTA enviado p/ ${systemSettings.watchdogPhone}!` : `✅ Tudo operando normalmente às ${nowTime()}!`)
+      );
+    }
+
+    function openEditStore(storeId) {
+      const st = getStore(storeId);
+      document.getElementById("modalEditTitle").textContent = "🏪 Configurar Loja & Links da IA";
+      document.getElementById("editStoreBody").innerHTML = `
+        <div class="field"><label>Nome da Empresa / Loja</label><input type="text" id="editStoreName" value="${escapeHtml(st.name)}" /></div>
+        <div class="field"><label>Link do Catálogo (Opção 1 do Menu + Emergência)</label><input type="text" id="editStoreCat" value="${escapeHtml(st.catalogUrl)}" /></div>
+        <div class="field"><label>Resposta Status/Entrega do Pedido (Opções 3 e 4)</label><textarea id="editStoreTrack" rows="2">${escapeHtml(st.trackingInfo)}</textarea></div>
+        <div class="field"><label>Garantia da Entrega (Opção 2)</label><textarea id="editStoreGuar" rows="2">${escapeHtml(st.deliveryGuarantee)}</textarea></div>
+        <div class="field"><label>Texto dos Horários (Opção 5)</label><input type="text" id="editStoreHours" value="${escapeHtml(st.hoursText)}" /></div>
+        <button class="btn-send" onclick="saveStoreEdit('${st.id}')">Salvar Dados da Loja</button>
+      `;
+      openModal("modalEditStore");
+    }
+
+    function saveStoreEdit(storeId) {
+      const st = getStore(storeId);
+      st.name = document.getElementById("editStoreName").value.trim() || st.name;
+      st.catalogUrl = document.getElementById("editStoreCat").value.trim();
+      st.trackingInfo = document.getElementById("editStoreTrack").value.trim();
+      st.deliveryGuarantee = document.getElementById("editStoreGuar").value.trim();
+      st.hoursText = document.getElementById("editStoreHours").value.trim();
+      closeModal("modalEditStore");
+      renderGestorDashboard();
+    }
+
+    function openEditChipWelcome(chipId) {
+      const ch = chips.find(c => c.id === chipId);
+      document.getElementById("modalEditTitle").textContent = `📱 Recepção do Chip ${ch.phone}`;
+      document.getElementById("editStoreBody").innerHTML = `
+        <div class="field"><label>Mensagem (use {saudacao}):</label><textarea id="editChipMsg" rows="4">${escapeHtml(ch.welcomeMsg)}</textarea></div>
+        <button class="btn-send" onclick="saveChipWelcome('${ch.id}')">Salvar Recepção</button>
+      `;
+      openModal("modalEditStore");
+    }
+
+    function saveChipWelcome(chipId) {
+      chips.find(c => c.id === chipId).welcomeMsg = document.getElementById("editChipMsg").value.trim();
+      closeModal("modalEditStore");
+      renderGestorDashboard();
+    }
+
+    function toggleChipStore(chipId, storeId, checked) {
+      const ch = chips.find(c => c.id === chipId);
+      if (checked && !ch.storeIds.includes(storeId)) ch.storeIds.push(storeId);
+      if (!checked) ch.storeIds = ch.storeIds.filter(id => id !== storeId);
+      renderGestorDashboard();
+    }
+    function toggleChipInUse(chipId) { const ch = chips.find(c => c.id === chipId); ch.inUse = !ch.inUse; renderGestorDashboard(); }
+    function chBan(id) { const ch = chips.find(c => c.id === id); ch.status = "banido"; ch.inUse = false; playAlertBeep(); renderGestorDashboard(); alert(`🚨 ALERTA: Chip ${ch.phone} desconectou!`); }
+    function chQR(id) {
+      const phone = prompt("Simulação QR Code — Novo número:", "(11) 95555-0000");
+      if (phone) { const ch = chips.find(c => c.id === id); ch.phone = phone; ch.status = "conectado"; renderGestorDashboard(); }
+    }
+    function addNewChip() {
+      const phone = prompt("Número do novo chip:", "(11) 94444-3333");
+      if (!phone) return;
+      chips.push({ id: "c" + Date.now(), phone, storeIds: ["loja1"], role: "Novo Chip", status: "conectado", inUse: true, welcomeMsg: "Oi {saudacao}, somos da Mundo Carol Cestas e Presentes! Me diga seu nome!" });
+      renderGestorDashboard();
+    }
+
+    // ====== INTERFACE DE CHAT ======
+    function renderChatInterface() {
+      const activeStores = stores.filter(s => s.active);
+      const wrap = document.getElementById("gestorAgentFilterWrap");
+      if (loggedUser.role === "gestor") {
+        wrap.classList.remove("hidden");
+        wrap.innerHTML = `
+          <select class="gestor-agent-filter" onchange="gestorAgentFilter=this.value; renderChatList();">
+            <option value="todos" ${gestorAgentFilter === "todos" ? "selected" : ""}>👥 Todos os Vendedores</option>
+            ${users.filter(u => u.role === "agent").map(a =>
+              `<option value="${a.id}" ${gestorAgentFilter === String(a.id) ? "selected" : ""}>👤 Vendedor: ${escapeHtml(a.name)}</option>`
+            ).join("")}
+          </select>
+        `;
+      } else {
+        wrap.classList.add("hidden");
+      }
+
+      document.getElementById("filterTabs").innerHTML = `
+        <button class="tab-btn ${activeFilter === "todos" ? "active" : ""}" onclick="setFilter('todos')">${loggedUser.role === "gestor" ? "Todos" : "Meus"}</button>
+        ${loggedUser.role === "gestor"
+          ? `<button class="tab-btn ${activeFilter === "espera" ? "active" : ""}" onclick="setFilter('espera')">🔔 Espera</button>`
+          : ""}
+        <button class="tab-btn ${activeFilter === "sem_resp" ? "active" : ""}" onclick="setFilter('sem_resp')">⏳ Sem Resp.</button>
+        <button class="tab-btn ${activeFilter === "archived" ? "active" : ""}" onclick="setFilter('archived')">✓ Finalizados</button>
+        ${activeStores.map(s => `<button class="tab-btn ${activeFilter === s.id ? "active" : ""}" onclick="setFilter('${s.id}')">${escapeHtml(s.name.split(" ")[0] + " " + (s.name.split(" ")[1] || ""))}</button>`).join("")}
+      `;
+      renderChatList();
+      renderActiveChat();
+    }
+
+    function setFilter(f) { activeFilter = f; renderChatInterface(); }
+
+    function renderChatList() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const visible = chats.filter(c => {
+        if (loggedUser.role === "agent") {
+          // Atendente vê: os seus próprios (ativos/finalizados se filtrar) + os que ele está AJUDANDO no momento!
+          const isMine = c.agentId === loggedUser.id && c.status !== "waiting_help";
+          const isHelping = c.helperId === loggedUser.id && c.status === "active";
+          if (!isMine && !isHelping) return false;
+        } else {
+          if (gestorAgentFilter !== "todos" && c.agentId !== Number(gestorAgentFilter)) return false;
+        }
+
+        if (activeFilter === "archived") {
+          if (c.status !== "archived") return false;
+        } else if (c.status === "archived" && loggedUser.role === "agent") {
+          return false; // Mantém lista do atendente limpa só com abertos, salvo na aba Finalizados
+        }
+
+        const prof = getClientProfile(c.clientPhone);
+        const matchQ = c.clientName.toLowerCase().includes(q) || c.clientPhone.includes(q) || (prof.tagText || "").toLowerCase().includes(q);
+        if (!matchQ) return false;
+        if (activeFilter === "espera") return isWaitingInQueue(c);
+        if (activeFilter === "sem_resp") return isWaitingReply(c);
+        if (activeFilter.startsWith("loja")) return c.storeId === activeFilter;
+        return true;
+      });
+
+      visible.sort((a, b) => {
+        const aUnread = a.unreadCount > 0 ? 1 : 0;
+        const bUnread = b.unreadCount > 0 ? 1 : 0;
+        if (aUnread !== bUnread) return bUnread - aUnread;
+        if (aUnread === 1 && bUnread === 1) return b.waitingSeconds - a.waitingSeconds;
+
+        const aWait = isWaitingReply(a) ? 1 : 0;
+        const bWait = isWaitingReply(b) ? 1 : 0;
+        if (aWait !== bWait) return bWait - aWait;
+        return b.waitingSeconds - a.waitingSeconds;
+      });
+
+      const listEl = document.getElementById("chatList");
+      if (visible.length === 0) {
+        listEl.innerHTML = `<div style="padding:24px 16px;text-align:center;color:#64748b;font-size:13px;">Nenhum atendimento aqui.<br/>${loggedUser.role === "agent" ? "Clique em <strong>🔔 Espera</strong> para puxar ou <strong>+ Novo Contato</strong>!" : ""}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = visible.map(c => {
+        const st = getStore(c.storeId);
+        const ag = getUser(c.agentId);
+        const last = c.messages[c.messages.length - 1];
+        const waiting = isWaitingReply(c) || isWaitingInQueue(c);
+        const overdue = waiting && isOverdue(c);
+        const prof = getClientProfile(c.clientPhone);
+        const isHelpingThis = loggedUser.role === "agent" && c.helperId === loggedUser.id && c.agentId !== loggedUser.id;
+
+        return `
+          <div class="chat-item ${c.id === selectedChatId ? "active" : ""} ${c.unreadCount > 0 ? "has-unread" : ""} ${isHelpingThis ? "is-help-chat" : ""} ${c.status === "archived" ? "archived" : ""}" onclick="selectChat(${c.id})">
+            <div class="chat-item-top">
+              <div class="chat-name-wrap">
+                <span class="chat-name">${escapeHtml(c.clientName)}</span>
+                ${prof.tagText ? `<span class="client-custom-tag" style="background:${prof.tagColor};color:${getContrastColor(prof.tagColor)};">${escapeHtml(prof.tagText)}</span>` : ""}
+              </div>
+              <span class="chat-time">${c.lastTime || (last ? last.time : "")}</span>
+            </div>
+            <div class="chat-preview-row">
+              <span class="chat-preview">${c.aiTyping ? "🤖 IA digitando..." : (last ? escapeHtml(last.text) : "")}</span>
+              ${c.unreadCount > 0 ? `<span class="wpp-unread-badge">${c.unreadCount}</span>` : ""}
+            </div>
+            <div class="chat-badges">
+              <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name.split(" ")[0] + " " + (st.name.split(" ")[1] || ""))}</span>
+              ${isHelpingThis
+                ? `<span class="pill pill-blue">🤝 Ajudando ${ag ? escapeHtml(ag.name) : "Colega"}</span>`
+                : isWaitingInQueue(c)
+                  ? `<span class="pill pill-red">${c.status === "waiting_help" ? "🤝 Espera (Ajuda)" : "🔔 Na Espera"}</span>`
+                  : c.status === "archived"
+                    ? `<span class="pill pill-green">✓ Finalizado</span>`
+                    : `<span class="tag" style="background:#f1f5f9;color:#475569;">${ag ? escapeHtml(ag.name) : "Sem atendente"}</span>`}
+              ${waiting
+                ? `<span class="pill ${overdue ? "pill-red" : "pill-amber"}" style="margin-left:auto;" data-wait-chat-id="${c.id}">⏳ ${formatWaitShort(c.waitingSeconds)} sem resp.</span>`
+                : c.ignorePending && c.status !== "archived" ? `<span class="pill pill-gray" style="margin-left:auto;">🕒 Dispensado</span>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectChat(id) {
+      selectedChatId = id;
+      const chat = chats.find(c => c.id === id);
+      if (chat && loggedUser.role !== "gestor") chat.unreadCount = 0;
+      renderChatList();
+      renderActiveChat();
+    }
+
+    function renderActiveChat() {
+      const area = document.getElementById("chatArea");
+      const chat = chats.find(c => c.id === selectedChatId);
+      if (!chat) {
+        area.className = "chat-area";
+        area.innerHTML = `<div class="empty-state"><div style="font-size:32px;">💬</div><div>Selecione uma conversa, clique em <strong>🔔 Espera</strong> para puxar ou em <strong>+ Novo Contato</strong>.</div></div>`;
+        return;
+      }
+
+      const st = getStore(chat.storeId);
+      const ag = getUser(chat.agentId);
+      const hp = getUser(chat.helperId);
+      const chip = chips.find(ch => ch.id === chat.chipId) || chips.find(ch => ch.storeIds.includes(chat.storeId) && ch.inUse);
+      const waiting = isWaitingReply(chat);
+      const isGestor = loggedUser.role === "gestor";
+      const profile = getClientProfile(chat.clientPhone);
+      const commentsCount = profile.comments.length;
+      const isHelpingHere = loggedUser.role === "agent" && chat.helperId === loggedUser.id && chat.agentId !== loggedUser.id;
+
+      area.className = `chat-area ${isHelpingHere ? "help-mode" : ""}`;
+      area.innerHTML = `
+        <div class="chat-header">
+          <div class="client-info">
+            <h3>
+              <span class="editable-client-name" onclick="openEditClientModal(${chat.id})" title="Clique para editar o nome e colocar uma tag">
+                ${escapeHtml(chat.clientName)} <small style="font-size:11px;color:#64748b;">✏️</small>
+              </span>
+              ${profile.tagText
+                ? `<span class="client-custom-tag" style="background:${profile.tagColor};color:${getContrastColor(profile.tagColor)};cursor:pointer;" onclick="openEditClientModal(${chat.id})">${escapeHtml(profile.tagText)}</span>`
+                : ""}
+              <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name)}</span>
+              ${isWaitingInQueue(chat)
+                ? `<span class="pill pill-red">🔔 Na Espera</span>`
+                : chat.status === "archived"
+                  ? `<span class="pill pill-green">✓ Finalizado</span>`
+                  : `<span class="tag" style="background:#e2e8f0;color:#334155;">${escapeHtml(chat.sector)}</span>`}
+            </h3>
+            <p>${escapeHtml(chat.clientPhone)} • Dono: <strong>${ag ? escapeHtml(ag.name) : "Na Espera"}</strong>${hp ? ` (🤝 Ajudado por <strong>${escapeHtml(hp.name)}</strong>)` : ""} • Chip: <strong>${chip ? escapeHtml(chip.phone) : "Sem chip"}</strong></p>
+          </div>
+          <div class="chat-actions">
+            <button class="btn-sm" onclick="openClientInfoModal(${chat.id})">
+              👤 Sobre o Cliente
+              <span class="count-balloon ${commentsCount > 0 ? "has-notes" : ""}">${commentsCount}</span>
+            </button>
+            <button class="btn-sm" onclick="openTransferModal()">🔁 Transferir</button>
+            <button class="btn-sm" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;" onclick="simulateClientReplyInChat(${chat.id})">📲 Simular Msg</button>
+            ${chat.status !== "archived"
+              ? `<button class="btn-sm btn-danger-sm" onclick="archiveChat(${chat.id})">✓ Encerrar</button>`
+              : `<button class="btn-sm" onclick="reopenChat(${chat.id})">↩️ Reabrir</button>`}
+          </div>
+        </div>
+
+        ${isGestor ? `
+          <div class="gestor-silent-banner">
+            👁️ <strong>Modo Supervisor do Gestor:</strong> Abrir ou responder aqui envia para o cliente, mas <strong>não</strong> tira da espera, <strong>não</strong> apaga a bolinha verde e <strong>não</strong> altera a fila dos funcionários.
+          </div>
+        ` : isHelpingHere ? `
+          <div class="help-banner">
+            🤝 <strong>Você está cobrindo ${ag ? escapeHtml(ag.name) : "colega"} (volta às ${ag ? ag.returnTime : "?"}):</strong> Este atendimento continua pertencendo a ${ag ? escapeHtml(ag.name) : "ele(a)"} e voltará automaticamente assim que retornar do almoço!
+          </div>
+        ` : ""}
+
+        <div class="messages" id="messagesBox">
+          ${chat.messages.map(m => {
+            if (m.from === "system") return `<div class="msg system">${escapeHtml(m.text)}</div>`;
+            const helpClass = m.isHelpMsg ? (m.from === "client" ? "help-client-msg" : "help-msg") : "";
+            return `
+              <div class="msg ${m.from} ${helpClass}">
+                ${m.senderName ? `<div class="msg-sender">${escapeHtml(m.senderName)} ${m.isHelpMsg && m.from !== "client" ? "(Cobertura 🤝)" : ""}</div>` : ""}
+                <div class="msg-body">${formatWhatsAppText(m.text)}</div>
+                <div class="msg-meta">${m.time}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        ${chat.aiTyping ? `<div class="typing-bar">🤖 IA preparando resposta humanizada (aguardando 5s)...</div>` : ""}
+
+        <div class="composer-wrapper">
+          <div class="emoji-popover" id="emojiPopover">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:#0f172a;">
+              <span>😊 Emojis para Atendimento</span>
+              <button style="background:none;border:none;font-size:14px;" onclick="toggleEmojiPicker()">✕</button>
+            </div>
+            ${emojiCategories.map(cat => `
+              <div>
+                <div class="emoji-cat-title">${cat.title}</div>
+                <div class="emoji-grid">
+                  ${cat.items.map(em => `<button class="emoji-btn" onclick="insertEmoji('${em}')">${em}</button>`).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div class="composer">
+            <button class="btn-icon-tool btn-bolt" onclick="openQuickRepliesModal()" title="Respostas Prontas">⚡</button>
+            <button class="btn-icon-tool ${waiting ? "btn-clock-pending" : "btn-clock-done"}"
+              onclick="dismissPending(${chat.id})"
+              title="${waiting ? "Clique para tirar a notificação de resposta atrasada" : "Sem pendência de atraso"}">
+              🕒
+            </button>
+            <button class="btn-icon-tool" onclick="toggleEmojiPicker()" title="Inserir Emoji">😊</button>
+            <textarea id="msgInput" rows="1" placeholder="Digite sua mensagem... (Enter envia • Shift+Enter quebra linha)" oninput="autoGrow(this)" onkeydown="handleComposerKey(event)"></textarea>
+            <button class="btn-send" onclick="sendMessage()">Enviar ➤</button>
+          </div>
+        </div>
+      `;
+      const box = document.getElementById("messagesBox");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function archiveChat(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      chat.status = "archived";
+      chat.helperId = null;
+      chat.ignorePending = true;
+      chat.waitingSeconds = 0;
+      chat.messages.push({ from: "system", text: `✓ Atendimento finalizado por ${loggedUser.name}.`, time: nowTime() });
+      updateTopAlertsUI();
+      renderChatList();
+      renderActiveChat();
+    }
+
+    function reopenChat(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      chat.status = "active";
+      chat.messages.push({ from: "system", text: `↩️ Atendimento reaberto por ${loggedUser.name}.`, time: nowTime() });
+      renderChatList();
+      renderActiveChat();
+    }
+
+    // ====== EDITAR NOME + TAG DO CLIENTE ======
+    let tempTagColor = "#2563eb";
+    function openEditClientModal(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      const prof = getClientProfile(chat.clientPhone);
+      tempTagColor = prof.tagColor || "#2563eb";
+      document.getElementById("editClientNameBody").innerHTML = `
+        <div class="field"><label>Nome do Cliente</label><input type="text" id="editClientNameInput" value="${escapeHtml(chat.clientName)}" /></div>
+        <div class="field"><label>Tag ao lado do nome (vazio para remover)</label><input type="text" id="editClientTagInput" placeholder="Ex: VIP, Atacado..." value="${escapeHtml(prof.tagText || "")}" oninput="updateTagPreview()" /></div>
+        <div class="field">
+          <label>Cor da Tag</label>
+          <div class="color-swatches">
+            ${tagColorPalette.map(col => `<div class="swatch ${tempTagColor === col ? "selected" : ""}" style="background:${col};" onclick="pickTagColor('${col}')"></div>`).join("")}
+            <input type="color" id="editClientTagColorPicker" value="${tempTagColor}" onchange="pickTagColor(this.value)" style="width:32px;height:28px;border:none;background:none;cursor:pointer;" />
+          </div>
+        </div>
+        <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);font-size:13px;">
+          Preview: <strong id="tagPreviewName">${escapeHtml(chat.clientName)}</strong>
+          <span id="tagPreviewBadge" class="client-custom-tag" style="margin-left:6px;background:${tempTagColor};color:${getContrastColor(tempTagColor)};${prof.tagText ? "" : "display:none;"}">${escapeHtml(prof.tagText || "")}</span>
+        </div>
+        <button class="btn-send" onclick="saveClientNameAndTag(${chat.id})">💾 Salvar Nome e Tag</button>
+      `;
+      openModal("modalEditClientName");
+    }
+
+    function pickTagColor(col) {
+      tempTagColor = col;
+      document.querySelectorAll(".swatch").forEach(el => {
+        el.classList.toggle("selected", el.style.background === col || rgbToHex(el.style.background) === col.toLowerCase());
+      });
+      const picker = document.getElementById("editClientTagColorPicker");
+      if (picker) picker.value = col;
+      updateTagPreview();
+    }
+    function rgbToHex(rgb) {
+      const m = rgb.match(/\d+/g);
+      return m ? "#" + m.slice(0, 3).map(x => Number(x).toString(16).padStart(2, "0")).join("") : rgb;
+    }
+    function updateTagPreview() {
+      const txt = document.getElementById("editClientTagInput").value.trim();
+      const name = document.getElementById("editClientNameInput").value.trim();
+      document.getElementById("tagPreviewName").textContent = name || "Cliente";
+      const badge = document.getElementById("tagPreviewBadge");
+      if (txt) {
+        badge.style.display = "inline-flex"; badge.textContent = txt;
+        badge.style.background = tempTagColor; badge.style.color = getContrastColor(tempTagColor);
+      } else badge.style.display = "none";
+    }
+    function saveClientNameAndTag(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      const newName = document.getElementById("editClientNameInput").value.trim();
+      const newTag = document.getElementById("editClientTagInput").value.trim();
+      if (newName) chats.forEach(c => { if (c.clientPhone === chat.clientPhone) c.clientName = newName; });
+      const prof = getClientProfile(chat.clientPhone);
+      prof.tagText = newTag; prof.tagColor = tempTagColor;
+      closeModal("modalEditClientName"); renderChatList(); renderActiveChat();
+    }
+
+    // ====== SOBRE O CLIENTE (COMENTÁRIOS REORDENÁVEIS) ======
+    function openClientInfoModal(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      document.getElementById("clientInfoTitle").textContent = `👤 Sobre ${chat.clientName} (${chat.clientPhone})`;
+      renderClientInfoModalBody(chat);
+      openModal("modalClientInfo");
+    }
+    function renderClientInfoModalBody(chat) {
+      const profile = getClientProfile(chat.clientPhone);
+      document.getElementById("clientInfoBody").innerHTML = `
+        <div class="field">
+          <label>Adicionar novo comentário sobre este cliente</label>
+          <textarea id="newClientCommentInput" rows="2" placeholder="Escreva qualquer informação importante sobre este cliente..."></textarea>
+          <button class="btn-sm btn-primary-sm" style="align-self:flex-end;" onclick="addClientComment(${chat.id})">+ Adicionar Comentário</button>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);" />
+        <div style="font-size:12px;font-weight:700;color:#475569;">Comentários salvos (${profile.comments.length}):</div>
+        ${profile.comments.length === 0
+          ? `<div style="text-align:center;padding:20px;color:#94a3b8;font-size:13px;">Nenhum comentário adicionado ainda.</div>`
+          : profile.comments.map((cm, idx) => `
+              <div class="comment-card ${idx === 0 ? "top-important" : ""}">
+                <div style="flex:1;">
+                  <div class="comment-text">${escapeHtml(cm.text)}</div>
+                  <div class="comment-meta">${idx === 0 ? "⭐ <strong>No Topo</strong> • " : ""}Por ${escapeHtml(cm.author)} em ${cm.date}</div>
+                </div>
+                <div class="comment-controls">
+                  ${idx > 0 ? `<button class="btn-mini" onclick="pinCommentTop(${chat.id}, ${idx})">📌 Topo</button>` : ""}
+                  ${idx > 0 ? `<button class="btn-mini" onclick="moveClientComment(${chat.id}, ${idx}, -1)">⬆️</button>` : ""}
+                  ${idx < profile.comments.length - 1 ? `<button class="btn-mini" onclick="moveClientComment(${chat.id}, ${idx}, 1)">⬇️</button>` : ""}
+                  <button class="btn-mini" style="color:#dc2626;" onclick="deleteClientComment(${chat.id}, ${idx})">🗑️</button>
+                </div>
+              </div>
+            `).join("")}
+      `;
+    }
+    function addClientComment(chatId) {
+      const inp = document.getElementById("newClientCommentInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      const chat = chats.find(c => c.id === chatId);
+      getClientProfile(chat.clientPhone).comments.push({ id: Date.now(), text, author: loggedUser.name, date: nowFullDate() });
+      renderClientInfoModalBody(chat); renderActiveChat();
+    }
+    function moveClientComment(chatId, idx, dir) {
+      const chat = chats.find(c => c.id === chatId);
+      const arr = getClientProfile(chat.clientPhone).comments;
+      const target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+      renderClientInfoModalBody(chat);
+    }
+    function pinCommentTop(chatId, idx) {
+      const chat = chats.find(c => c.id === chatId);
+      const arr = getClientProfile(chat.clientPhone).comments;
+      const [item] = arr.splice(idx, 1);
+      arr.unshift(item);
+      renderClientInfoModalBody(chat);
+    }
+    function deleteClientComment(chatId, idx) {
+      const chat = chats.find(c => c.id === chatId);
+      getClientProfile(chat.clientPhone).comments.splice(idx, 1);
+      renderClientInfoModalBody(chat); renderActiveChat();
+    }
+
+    // ====== EMOJIS & COMPOSER ======
+    function toggleEmojiPicker() { const pop = document.getElementById("emojiPopover"); if (pop) pop.classList.toggle("open"); }
+    function insertEmoji(em) {
+      const inp = document.getElementById("msgInput"); if (!inp) return;
+      const start = inp.selectionStart ?? inp.value.length, end = inp.selectionEnd ?? inp.value.length;
+      inp.value = inp.value.slice(0, start) + em + inp.value.slice(end);
+      inp.focus(); inp.setSelectionRange(start + em.length, start + em.length); autoGrow(inp);
+    }
+    function autoGrow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 130) + "px"; }
+    function handleComposerKey(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+
+    function dismissPending(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      if (!chat || !isWaitingReply(chat)) return;
+      chat.ignorePending = true; chat.waitingSeconds = 0;
+      chat.messages.push({ from: "system", text: `🕒 ${loggedUser.name} tirou a notificação de resposta atrasada.`, time: nowTime() });
+      updateTopAlertsUI(); renderChatList(); renderActiveChat();
+    }
+
+    function sendMessage(customText = null) {
+      const input = document.getElementById("msgInput");
+      const text = (customText !== null ? customText : input.value).trim();
+      if (!text) return;
+      const chat = chats.find(c => c.id === selectedChatId);
+      const pop = document.getElementById("emojiPopover");
+      if (pop) pop.classList.remove("open");
+
+      if (loggedUser.role === "gestor") {
+        chat.messages.push({ from: "agent", senderName: "Gestor Geral (Intervenção)", isGestorSilent: true, text, time: nowTime() });
+      } else {
+        const isHelpMsg = chat.helperId === loggedUser.id && chat.agentId !== loggedUser.id;
+        chat.status = "active";
+        chat.ignorePending = false;
+        chat.waitingSeconds = 0;
+        chat.unreadCount = 0;
+        chat.lastTime = nowTime();
+        chat.isOutOfHoursAI = false;
+        chat.messages.push({ from: "agent", senderName: loggedUser.name, isHelpMsg, text, time: nowTime() });
+      }
+
+      if (customText === null) { input.value = ""; autoGrow(input); }
+      updateTopAlertsUI(); renderChatList(); renderActiveChat();
+    }
+
+    // ====== RESPOSTAS PRONTAS ======
+    function openQuickRepliesModal() { renderQuickRepliesList(); openModal("modalQuickReplies"); }
+    function renderQuickRepliesList() {
+      document.getElementById("quickRepliesList").innerHTML = quickReplies.map((qr, i) => `
+        <div class="qr-item">
+          <p>${escapeHtml(qr)}</p>
+          <button class="btn-sm" onclick="insertQuick(${i})">Inserir</button>
+          <button class="btn-sm btn-primary-sm" onclick="closeModal('modalQuickReplies'); sendMessage(quickReplies[${i}]);">Enviar ➤</button>
+        </div>
+      `).join("");
+    }
+    function insertQuick(i) {
+      closeModal("modalQuickReplies");
+      const inp = document.getElementById("msgInput");
+      inp.value = quickReplies[i]; autoGrow(inp); inp.focus();
+    }
+    function addQuickReply() {
+      const inp = document.getElementById("newQuickReplyText");
+      if (!inp.value.trim()) return;
+      quickReplies.unshift(inp.value.trim()); inp.value = ""; renderQuickRepliesList();
+    }
+
+    // ====== TRANSFERÊNCIA ======
+    function openTransferModal() {
+      const chat = chats.find(c => c.id === selectedChatId);
+      document.getElementById("transferSector").value = chat.sector;
+      document.getElementById("transferAgent").innerHTML =
+        `<option value="">-- Devolver para Central de Espera --</option>` +
+        users.filter(u => u.role === "agent").map(a =>
+          `<option value="${a.id}" ${a.id === chat.agentId ? "selected" : ""}>${a.status === "online" ? "🟢" : a.status === "lunch" ? "🍽️" : "⚪"} ${escapeHtml(a.name)} (${a.sector})</option>`
+        ).join("");
+      openModal("modalTransfer");
+    }
+
+    function confirmTransfer() {
+      const chat = chats.find(c => c.id === selectedChatId);
+      const sec = document.getElementById("transferSector").value;
+      const agId = document.getElementById("transferAgent").value;
+      chat.sector = sec; chat.helperId = null;
+      if (agId) {
+        chat.agentId = Number(agId); chat.status = "active"; chat.unreadCount = 1;
+        chat.messages.push({ from: "system", text: `🔁 Transferido para ${sec} (${getUser(chat.agentId).name}).`, time: nowTime() });
+      } else {
+        chat.agentId = null; chat.status = "waiting"; chat.waitingSeconds = 0;
+        chat.messages.push({ from: "system", text: `🔔 Devolvido para a Central de Espera (${sec}).`, time: nowTime() });
+      }
+      closeModal("modalTransfer"); updateTopAlertsUI(); renderChatList(); renderActiveChat();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    initLogin();
+  </script>
+</body>
+</html>
