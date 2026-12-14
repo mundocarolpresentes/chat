@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Central Pro — Mundo Carol & MC Embalagens</title>
+  <title>Central WhatsApp — Mundo Carol & MC Embalagens</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -18,7 +19,6 @@
       --success: #16a34a;
       --chat-bg: #efeae2;
       --help-bg: #eff6ff;
-      --help-border: #93c5fd;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -46,9 +46,8 @@
     .btn-login {
       background: var(--primary); color: #fff; border: none; padding: 11px; border-radius: 8px; font-weight: 700; font-size: 14px;
     }
-    .login-hint {
-      background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 10px; font-size: 11.5px; color: #475569; line-height: 1.5;
-    }
+    .btn-login:disabled { opacity: 0.6; cursor: wait; }
+    .login-error { color: #dc2626; font-size: 12.5px; background: #fef2f2; border: 1px solid #fecaca; padding: 8px 10px; border-radius: 6px; display: none; }
 
     /* ====== HEADER ====== */
     header {
@@ -89,7 +88,7 @@
     .app-body { flex: 1; display: flex; overflow: hidden; }
     .hidden { display: none !important; }
 
-    /* ====== GESTOR & RELATÓRIOS ====== */
+    /* ====== GESTOR ====== */
     .gestor-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
     .stat-card {
@@ -132,9 +131,7 @@
       background: var(--primary); color: #fff; border: none; padding: 8px 10px; border-radius: 6px;
       font-size: 12px; font-weight: 700; white-space: nowrap;
     }
-    .gestor-agent-filter {
-      width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; background: #f8fafc;
-    }
+    .gestor-agent-filter { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; background: #f8fafc; }
 
     .filter-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
     .tab-btn { padding: 4px 8px; font-size: 11px; font-weight: 600; background: #f8fafc; color: var(--muted); border: 1px solid var(--border); border-radius: 99px; }
@@ -214,7 +211,7 @@
     .msg-sender { font-size: 11px; font-weight: 700; margin-bottom: 3px; color: var(--primary); }
     .msg.ia .msg-sender { color: #b45309; }
     .msg.help-msg .msg-sender { color: #1d4ed8; }
-    .msg-meta { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: right; }
+    .msg-meta { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
 
     .typing-bar {
       background: #fffbeb; border-top: 1px solid #fde68a; color: #92400e;
@@ -296,31 +293,25 @@
 </head>
 <body>
 
-  <!-- ====== LOGIN ====== -->
+  <!-- ====== LOGIN REAL ====== -->
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
       <h1>🔐 Central Multi-Lojas</h1>
       <p class="sub">Mundo Carol Cestas & MC Embalagens</p>
 
       <div class="field">
-        <label>Usuário</label>
-        <select id="loginUserSelect"></select>
+        <label>Seu E-mail</label>
+        <input type="email" id="loginEmail" placeholder="exemplo@mundocarol.com.br" onkeydown="if(event.key==='Enter') document.getElementById('loginPassword').focus()" />
       </div>
 
       <div class="field">
-        <label>Senha</label>
+        <label>Sua Senha</label>
         <input type="password" id="loginPassword" placeholder="Digite sua senha..." onkeydown="if(event.key==='Enter') doLogin()" />
       </div>
 
-      <div id="loginError" style="color:#dc2626;font-size:12px;display:none;">Senha incorreta!</div>
+      <div id="loginError" class="login-error"></div>
 
-      <button class="btn-login" onclick="doLogin()">Entrar no Sistema</button>
-
-      <div class="login-hint">
-        <strong>Senhas de teste:</strong><br/>
-        • <strong>Gestor Geral:</strong> senha <code>admin</code><br/>
-        • <strong>Qualquer Atendente:</strong> senha <code>1234</code>
-      </div>
+      <button id="btnLoginSubmit" class="btn-login" onclick="doLogin()">Entrar no Sistema</button>
     </div>
   </div>
 
@@ -350,7 +341,9 @@
         </div>
         <div id="chatList" class="chat-list"></div>
       </aside>
-      <section class="chat-area" id="chatArea"></section>
+      <section class="chat-area" id="chatArea">
+        <div class="empty-state">Selecione uma conversa para atender.</div>
+      </section>
     </div>
   </div>
 
@@ -362,22 +355,11 @@
         <button class="modal-close" onclick="closeModal('modalNewContact')">✕</button>
       </div>
       <div class="modal-body">
-        <div class="field">
-          <label>Telefone (com DDD)</label>
-          <input type="text" id="newContactPhone" placeholder="Ex: (11) 98765-4321" />
-        </div>
-        <div class="field">
-          <label>Nome do Cliente</label>
-          <input type="text" id="newContactName" placeholder="Ex: Juliana Martins" />
-        </div>
-        <div class="field">
-          <label>Por qual Chip deseja chamar?</label>
-          <select id="newContactChip" onchange="updateNewContactStores()"></select>
-        </div>
-        <div class="field">
-          <label>Por qual Empresa / Loja?</label>
-          <select id="newContactStore"></select>
-        </div>
+        <div class="field"><label>Telefone (com DDD)</label><input type="text" id="newContactPhone" placeholder="Ex: (11) 98765-4321" /></div>
+        <div class="field"><label>Nome do Cliente</label><input type="text" id="newContactName" placeholder="Ex: Juliana Martins" /></div>
+        <div class="field"><label>Por qual Chip deseja chamar?</label><select id="newContactChip" onchange="updateNewContactStores()"></select></div>
+        <div class="field"><label>Por qual Empresa / Loja?</label><select id="newContactStore"></select></div>
+        <div class="field hidden" id="newContactAgentWrap"><label>Atribuir para vendedor:</label><select id="newContactAgent"></select></div>
         <button class="btn-send" onclick="createNewContactChat()">💬 Ir para o Bate-Papo</button>
       </div>
     </div>
@@ -474,10 +456,7 @@
             <option value="Financeiro">Financeiro</option>
           </select>
         </div>
-        <div class="field">
-          <label>Atendente de destino</label>
-          <select id="transferAgent"></select>
-        </div>
+        <div class="field"><label>Atendente de destino</label><select id="transferAgent"></select></div>
         <button class="btn-send" onclick="confirmTransfer()">Confirmar Transferência</button>
       </div>
     </div>
@@ -494,53 +473,36 @@
     </div>
   </div>
 
-  <!-- ====== MODAL: SIMULADOR DE CLIENTE NOVO ====== -->
-  <div class="modal-backdrop" id="modalSimIncoming">
-    <div class="modal">
-      <div class="modal-head">
-        <span>📲 Simular Novo Cliente Chamando no WhatsApp</span>
-        <button class="modal-close" onclick="closeModal('modalSimIncoming')">✕</button>
-      </div>
-      <div class="modal-body">
-        <div class="field">
-          <label>Simular horário da loja agora:</label>
-          <select id="simClockMode">
-            <option value="open">☀️ Dentro do Horário Comercial (Aberto)</option>
-            <option value="closed">🌙 Fora do Horário Comercial (Testar IA + Menu 1 a 5)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Qual Chip recebeu a mensagem?</label>
-          <select id="simChipSelect" onchange="updateSimStoreOptions()"></select>
-        </div>
-        <div class="field">
-          <label>Qual Empresa / Loja?</label>
-          <select id="simStoreSelect"></select>
-        </div>
-        <div class="field">
-          <label>Nome do Cliente</label>
-          <input type="text" id="simClientName" value="Fernanda Lima" />
-        </div>
-        <div class="field">
-          <label>Mensagem recebida</label>
-          <input type="text" id="simQuestionText" value="Oi, gostaria de ver os modelos de cestas disponíveis!" />
-        </div>
-        <button class="btn-send" onclick="runIncomingSimulation()">Disparar Mensagem Simulada</button>
-      </div>
-    </div>
-  </div>
-
   <script>
-    // ====== CONFIGURAÇÕES GLOBAIS ======
-    let systemSettings = {
-      queueAlertMinutes: 5,
-      aiDelayMs: 5000,
-      awayCooldownMs: 15 * 60 * 1000,
-      soundMuted: false,
-      isHolidayToday: false,
-      watchdogMode: "websocket_telegram",
-      watchdogPhone: "(11) 99999-0000"
-    };
+    // ============================================================
+    // 🔑 CONFIGURAÇÃO DO SUPABASE (COLE SUA PUBLISHABLE KEY ABAIXO)
+    // ============================================================
+    const SUPABASE_URL = 'https://rnonbyrgejmgipacvoam.supabase.co';
+    const SUPABASE_KEY = 'COLE_SUA_PUBLISHABLE_KEY_AQUI';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ====== ESTADO EM MEMÓRIA (SINCRONIZADO COM SUPABASE) ======
+    let loggedProfile = null;
+    let systemSettings = { queue_alert_minutes: 5, is_holiday_today: false };
+    let soundMuted = false;
+
+    let profiles = [];
+    let stores = [];
+    let chips = [];
+    let clientsMap = {};       // phone -> client row
+    let commentsMap = {};      // phone -> array of comments
+    let quickReplies = [];
+    let chats = [];            // chats with .msgs summary
+    let selectedMessages = []; // full messages of selectedChatId
+    let dailyHelpLogs = [];
+
+    let gestorTab = 'dashboard';
+    let activeFilter = 'todos';
+    let gestorAgentFilter = 'todos';
+    let selectedChatId = null;
+    let lastBeepTimestamp = 0;
+    let realtimeInitialized = false;
 
     const emojiCategories = [
       { title: "Carinhas & Simpatia", items: ["😊","😄","😁","🙂","😉","🤗","🥰","😍","🤩","🥳","😇","😌","😅","🤔","😮","🙏"] },
@@ -548,478 +510,511 @@
       { title: "Presentes, Cestas & Entregas", items: ["🎁","💐","🌹","🌸","🌻","🍫","☕","🧸","🎂","🎈","🥂","🛍️","📦","🚚","📍","🕒"] },
       { title: "Negócios & Confirmação", items: ["✅","✔️","💳","💰","🧾","📲","💬","📸","📅","🔔","❗","⚠️"] }
     ];
-
     const tagColorPalette = ["#2563eb","#16a34a","#dc2626","#d97706","#7c3aed","#db2777","#0f766e","#334155"];
-
-    let clientProfiles = {
-      "(11) 91234-5678": {
-        tagText: "Entrega Pontual", tagColor: "#dc2626",
-        comments: [
-          { id: 1, text: "IMPORTANTE: Sempre pede entrega antes das 9h da manhã.", author: "Carlos", date: "10/12 10:15" },
-          { id: 2, text: "Costuma pagar direto no Pix e já manda o comprovante na hora.", author: "Mariana", date: "02/12 14:30" }
-        ]
-      },
-      "(11) 93333-4455": {
-        tagText: "VIP", tagColor: "#7c3aed",
-        comments: [
-          { id: 3, text: "Prefere chocolates meio amargos e cartão escrito à mão.", author: "Carlos", date: "08/12 16:00" }
-        ]
-      }
-    };
-
-    const users = [
-      { id: 0, role: "gestor", name: "Hugo (Gestor)", pass: "admin" },
-      { id: 1, role: "agent", name: "Carlos", pass: "1234", sector: "Vendas", status: "online", autoOfflineTime: "18:00", returnTime: "" },
-      { id: 2, role: "agent", name: "Mariana", pass: "1234", sector: "Vendas", status: "lunch", autoOfflineTime: "18:00", returnTime: "13:30" },
-      { id: 3, role: "agent", name: "Lucas", pass: "1234", sector: "Suporte", status: "online", autoOfflineTime: "18:00", returnTime: "" },
-      { id: 4, role: "agent", name: "Fernanda", pass: "1234", sector: "Trocas", status: "offline", autoOfflineTime: "18:00", returnTime: "" },
-      { id: 5, role: "agent", name: "Rafael", pass: "1234", sector: "Suporte", status: "offline", autoOfflineTime: "18:00", returnTime: "" },
-      { id: 6, role: "agent", name: "Juliana", pass: "1234", sector: "Financeiro", status: "offline", autoOfflineTime: "18:00", returnTime: "" }
-    ];
-
-    let stores = [
-      {
-        id: "loja1",
-        name: "Mundo Carol Cestas e Presentes",
-        color: "#db2777", bg: "#fce7f3", active: true,
-        catalogUrl: "https://www.mundocarol.com.br/pagina/catalogo-cestaskit.html",
-        trackingUrl: "https://www.mundocarol.com.br/pagina/acompanhar-pedido.html",
-        trackingInfo: "Você pode acompanhar o status e saber se seu pedido já foi entregue acessando diretamente este link: https://www.mundocarol.com.br/pagina/acompanhar-pedido.html",
-        deliveryGuarantee: "Garantimos a entrega exatamente no dia e horário escolhidos no site, mesmo quando a compra é feita fora do horário comercial, à noite ou de madrugada!",
-        hoursText: "Terça a Sexta: 07:30 às 18:00 | Segundas, Sábados e Feriados: 08:30 às 14:00 | Domingos: Fechado."
-      },
-      {
-        id: "loja2",
-        name: "MC Embalagens",
-        color: "#2563eb", bg: "#dbeafe", active: true,
-        catalogUrl: "https://www.mcembalagens.com.br",
-        trackingUrl: "https://www.mcembalagens.com.br",
-        trackingInfo: "Na MC Embalagens você acompanha seus pedidos fazendo login diretamente em nosso site: https://www.mcembalagens.com.br",
-        deliveryGuarantee: "Garantimos o despacho e entrega conforme o prazo escolhido no momento do pedido em nosso site.",
-        hoursText: "Terça a Sexta: 07:30 às 18:00 | Segundas, Sábados e Feriados: 08:30 às 14:00 | Domingos: Fechado."
-      },
-      {
-        id: "loja3", name: "Loja 3 — (Disponível)", color: "#059669", bg: "#d1fae5", active: false,
-        catalogUrl: "", trackingUrl: "", trackingInfo: "", deliveryGuarantee: "", hoursText: "Terça a Sexta: 07:30 às 18:00 | Seg/Sáb/Feriados: 08:30 às 14:00 | Domingos: Fechado."
-      },
-      {
-        id: "loja4", name: "Loja 4 — (Disponível)", color: "#7c3aed", bg: "#ede9fe", active: false,
-        catalogUrl: "", trackingUrl: "", trackingInfo: "", deliveryGuarantee: "", hoursText: "Terça a Sexta: 07:30 às 18:00 | Seg/Sáb/Feriados: 08:30 às 14:00 | Domingos: Fechado."
-      }
-    ];
-
-    let chips = [
-      {
-        id: "c1", phone: "(11) 99999-1111", storeIds: ["loja1"], role: "Principal Mundo Carol", status: "conectado", inUse: true,
-        welcomeMsg: "Oi {saudacao}, somos da Mundo Carol Cestas e Presentes! Me diga seu nome que já vamos transferir você para um atendente!"
-      },
-      {
-        id: "c2", phone: "(11) 98888-1112", storeIds: ["loja1", "loja2"], role: "Reserva Compartilhado", status: "conectado", inUse: false,
-        welcomeMsg: "Oi {saudacao}, obrigado por entrar em contato! Me diga seu nome que já vamos transferir você para um atendente!"
-      },
-      {
-        id: "c3", phone: "(11) 97777-2221", storeIds: ["loja2"], role: "Principal MC Embalagens", status: "conectado", inUse: true,
-        welcomeMsg: "Oi {saudacao}, somos da MC Embalagens! Me diga seu nome que já vamos transferir você para um atendente!"
-      },
-      {
-        id: "c4", phone: "(11) 96666-2222", storeIds: ["loja1"], role: "Secundário Mundo Carol", status: "conectado", inUse: true,
-        welcomeMsg: "Oi {saudacao}, somos da Mundo Carol Cestas e Presentes! Me diga seu nome que já vamos te atender!"
-      }
-    ];
-
-    let quickReplies = [
-      "Olá! Como posso deixar seu presente especial hoje? 🎁😊",
-      "Seu pedido já está sendo montado com muito carinho e logo enviamos foto! 📸💐",
-      "Dados para Pix:\nChave CNPJ: 00.000.000/0001-00\nFavorecido: Mundo Carol Cestas\n\nPode enviar o comprovante por aqui! 💳",
-      "Você pode ver todas as opções no nosso catálogo:\nhttps://www.mundocarol.com.br/pagina/catalogo-cestaskit.html 🎁"
-    ];
-
-    let dailyHelpLogs = [
-      { agentId: 1, clientName: "Cliente Exemplo Manhã", storeId: "loja1", time: "10:15" }
-    ];
-
-    let chats = [
-      {
-        id: 105, clientName: "Lucas Mendes", clientPhone: "(11) 97700-1212",
-        storeId: "loja1", chipId: "c4", sector: "Vendas", agentId: 1, helperId: null,
-        status: "active", lastTime: "12:00", waitingSeconds: 900, unreadCount: 1,
-        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
-        messages: [
-          { from: "agent", senderName: "Carlos", text: "Bom dia Lucas, segue o catálogo! 😊", time: "11:45" },
-          { from: "client", text: "Gostei da cesta Ouro, tem para hoje?", time: "12:00" }
-        ]
-      },
-      {
-        id: 101, clientName: "João Pereira", clientPhone: "(11) 91234-5678",
-        storeId: "loja1", chipId: "c1", sector: "Vendas", agentId: 1, helperId: null,
-        status: "active", lastTime: "11:00", waitingSeconds: 4500, unreadCount: 2,
-        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
-        messages: [
-          { from: "client", text: "Oi bom dia, gostaria de ver cestas de café da manhã.", time: "10:50" },
-          { from: "agent", senderName: "Carlos", text: "Oi João! Temos cestas lindas aqui na Mundo Carol! ☕🎁", time: "10:52" },
-          { from: "client", text: "Legal! Tem opção com caneca?", time: "10:58" },
-          { from: "client", text: "E consegue entregar amanhã às 8h?", time: "11:00" }
-        ]
-      },
-      {
-        id: 102, clientName: "Maria Clara", clientPhone: "(11) 93333-4455",
-        storeId: "loja1", chipId: "c1", sector: "Vendas", agentId: 1, helperId: null,
-        status: "archived", lastTime: "10:40", waitingSeconds: 0, unreadCount: 0,
-        ignorePending: true, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
-        messages: [
-          { from: "agent", senderName: "Carlos", text: "Seu pedido foi entregue! Link de acompanhamento: https://www.mundocarol.com.br/pagina/acompanhar-pedido.html 📦", time: "10:35" },
-          { from: "client", text: "Muito obrigada, chegou perfeito! 👍", time: "10:40" }
-        ]
-      },
-      {
-        id: 106, clientName: "Renata Gomes", clientPhone: "(11) 96111-2200",
-        storeId: "loja1", chipId: "c1", sector: "Vendas", agentId: 2, helperId: null,
-        status: "waiting_help",
-        lastTime: "12:20", waitingSeconds: 180, unreadCount: 1,
-        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
-        messages: [
-          { from: "agent", senderName: "Mariana", text: "Oi Renata, vou separar os modelos de cesta romântica para você!", time: "11:50" },
-          { from: "client", text: "Mariana, consegue fechar ainda hoje antes das 15h?", time: "12:20" }
-        ]
-      },
-      {
-        id: 201, clientName: "Patrícia Alves", clientPhone: "(11) 95511-3344",
-        storeId: "loja1", chipId: "c1", sector: "Aguardando", agentId: null, helperId: null,
-        status: "waiting", lastTime: "11:40", waitingSeconds: 185, unreadCount: 1,
-        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
-        messages: [
-          { from: "client", text: "Oi, quero uma cesta de aniversário para entregar amanhã!", time: "11:39" },
-          { from: "ia", senderName: "Recepção Automática", text: "Oi bom dia, somos da Mundo Carol Cestas e Presentes! Me diga seu nome que já vamos transferir você para um atendente!", time: "11:39" },
-          { from: "client", text: "Meu nome é Patrícia.", time: "11:40" }
-        ]
-      },
-      {
-        id: 202, clientName: "Roberto Dias (MC)", clientPhone: "(11) 94422-8877",
-        storeId: "loja2", chipId: "c3", sector: "Aguardando", agentId: null, helperId: null,
-        status: "waiting", lastTime: "11:25", waitingSeconds: 340, unreadCount: 1,
-        ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
-        messages: [
-          { from: "client", text: "Bom dia, fazem caixas personalizadas em atacado?", time: "11:25" },
-          { from: "ia", senderName: "Recepção Automática", text: "Oi bom dia, somos da MC Embalagens! Me diga seu nome que já vamos transferir você para um atendente!", time: "11:25" }
-        ]
-      }
-    ];
-
-    let loggedUser = null;
-    let gestorTab = "dashboard";
-    let activeFilter = "todos";
-    let gestorAgentFilter = "todos";
-    let selectedChatId = null;
-    let lastBeepTimestamp = 0;
 
     // ====== FOCO AUTOMÁTICO NO CAMPO DE MENSAGEM ======
     function focusComposer(force = false) {
-      if (document.querySelector(".modal-backdrop.open")) return;
+      if (document.querySelector('.modal-backdrop.open')) return;
       if (!force) {
         const active = document.activeElement;
-        if (active && active.id !== "msgInput" && (active.id === "searchInput" || active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
+        if (active && active.id !== 'msgInput' && (active.id === 'searchInput' || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) {
           return;
         }
       }
-      const inp = document.getElementById("msgInput");
+      const inp = document.getElementById('msgInput');
       if (inp) inp.focus();
+    }
+
+    // ====== UTILITÁRIOS ======
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function formatWhatsAppText(str) {
+      let safe = escapeHtml(str);
+      safe = safe.replace(/\*(.+?)\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/_(.+?)_/g, '<em>$1</em>');
+      return safe;
+    }
+    function getContrastColor(hex) {
+      if (!hex || !hex.startsWith('#')) return '#ffffff';
+      const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#0f172a' : '#ffffff';
+    }
+    function onlyDigits(str = '') { return String(str).replace(/\D/g, ''); }
+    function normalizeBrPhone(raw) {
+      let d = onlyDigits(raw);
+      if ((d.length === 10 || d.length === 11) && !d.startsWith('55')) d = '55' + d;
+      return d;
+    }
+    function formatPhoneDisplay(raw) {
+      if (!raw) return '';
+      if (String(raw).startsWith('LID_')) return 'WhatsApp ID #' + raw.slice(4, 10);
+      const d = onlyDigits(raw);
+      if (d.startsWith('55') && (d.length === 12 || d.length === 13)) {
+        const ddd = d.slice(2, 4), num = d.slice(4);
+        return num.length === 9 ? `(${ddd}) ${num.slice(0, 5)}-${num.slice(5)}` : `(${ddd}) ${num.slice(0, 4)}-${num.slice(4)}`;
+      }
+      return raw;
+    }
+    function formatTimeHM(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return d.toTimeString().slice(0, 5);
+    }
+    function formatFullDateBR(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${d.toTimeString().slice(0, 5)}`;
+    }
+    function getWaitingSeconds(chat) {
+      if (!chat.waiting_since) return 0;
+      return Math.max(0, Math.floor((Date.now() - new Date(chat.waiting_since).getTime()) / 1000));
+    }
+    function formatWait(sec) {
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return `${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+    }
+    function formatWaitShort(sec) {
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+      return m > 0 ? `${m}m ${String(s).padStart(2, '0')}s` : `${s}s`;
+    }
+    function getStore(id) { return stores.find(s => s.id === id) || { id, name: id, color: '#334155', bg: '#e2e8f0' }; }
+    function getProfile(id) { return profiles.find(p => p.id === id); }
+    function getClient(phone) { return clientsMap[phone] || { phone, name: formatPhoneDisplay(phone), tag_text: '', tag_color: '#2563eb' }; }
+    function getComments(phone) { return commentsMap[phone] || []; }
+
+    function isOverdue(chat) { return getWaitingSeconds(chat) >= (systemSettings.queue_alert_minutes || 5) * 60; }
+    function isWaitingInQueue(chat) { return chat.status === 'waiting' || chat.status === 'waiting_help'; }
+    function getWaitingChats() {
+      return chats.filter(isWaitingInQueue).sort((a, b) => new Date(a.waiting_since) - new Date(b.waiting_since));
+    }
+
+    function isWaitingReply(chat) {
+      if (chat.status === 'archived' || chat.ignore_pending) return false;
+      const msgs = [...(chat.msgs || [])].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        const m = msgs[i];
+        if (m.sender_type === 'system') continue;
+        if (m.sender_type === 'agent' && m.is_gestor_silent) continue;
+        return m.sender_type === 'client';
+      }
+      return false;
+    }
+
+    function getVisibleOverdueChats() {
+      return chats.filter(c => {
+        if (c.status === 'archived') return false;
+        if (loggedProfile && loggedProfile.role === 'agent' && c.status === 'active' && c.agent_id !== loggedProfile.id && c.helper_id !== loggedProfile.id) return false;
+        return (isWaitingInQueue(c) || isWaitingReply(c)) && isOverdue(c);
+      });
     }
 
     // ====== ÁUDIO / BEEP ======
     function playAlertBeep() {
-      if (systemSettings.soundMuted) return;
+      if (soundMuted) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
         gain.gain.setValueAtTime(0.12, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.35);
-      } catch (e) {}
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.35);
+      } catch {}
     }
 
     setInterval(() => {
-      if (!loggedUser) return;
-      let hasOverdueQueue = false;
-      chats.forEach(c => {
-        if (c.status === "archived") return;
-        if (isWaitingInQueue(c) || isWaitingReply(c)) {
-          c.waitingSeconds += 1;
-          if (isWaitingInQueue(c) && isOverdue(c)) hasOverdueQueue = true;
-        }
-      });
-
+      if (!loggedProfile) return;
+      const waiting = getWaitingChats();
+      const hasOverdueQueue = waiting.some(isOverdue);
       const now = Date.now();
-      if (hasOverdueQueue && now - lastBeepTimestamp > 30000 && (loggedUser.role === "gestor" || loggedUser.status === "online")) {
+      if (hasOverdueQueue && now - lastBeepTimestamp > 30000 && (loggedProfile.role === 'gestor' || loggedProfile.status === 'online')) {
         lastBeepTimestamp = now;
         playAlertBeep();
       }
-
       updateTopAlertsUI();
-      document.querySelectorAll("[data-wait-chat-id]").forEach(el => {
-        const cid = Number(el.getAttribute("data-wait-chat-id"));
+      document.querySelectorAll('[data-wait-chat-id]').forEach(el => {
+        const cid = el.getAttribute('data-wait-chat-id');
         const ch = chats.find(x => x.id === cid);
-        if (ch) el.textContent = `⏳ ${formatWaitShort(ch.waitingSeconds)} sem resp.`;
+        if (ch) el.textContent = `⏳ ${formatWaitShort(getWaitingSeconds(ch))} sem resp.`;
       });
-      if (document.getElementById("modalQueue").classList.contains("open")) renderQueueModal();
+      if (document.getElementById('modalQueue').classList.contains('open')) renderQueueModal();
     }, 1000);
 
-    // ====== LOGIN ======
-    function initLogin() {
-      document.getElementById("loginUserSelect").innerHTML = users.map(u =>
-        `<option value="${u.id}">${u.role === "gestor" ? "👑 " + u.name : "👤 Atendente: " + u.name + " (" + u.sector + ")"}</option>`
-      ).join("");
-    }
+    // ====== AUTH (LOGIN REAL) ======
+    (function initAuth() {
+      const savedEmail = localStorage.getItem('central_last_email');
+      if (savedEmail) document.getElementById('loginEmail').value = savedEmail;
 
-    function doLogin() {
-      const uid = Number(document.getElementById("loginUserSelect").value);
-      const pass = document.getElementById("loginPassword").value;
-      const user = users.find(u => u.id === uid);
-      if (!user || user.pass !== pass) {
-        document.getElementById("loginError").style.display = "block";
+      if (SUPABASE_KEY.includes('COLE_SUA')) {
+        const err = document.getElementById('loginError');
+        err.style.display = 'block';
+        err.textContent = '⚠️ Edite o arquivo index.html e cole sua Publishable Key do Supabase na linha SUPABASE_KEY.';
         return;
       }
-      document.getElementById("loginError").style.display = "none";
-      loggedUser = user;
-      document.getElementById("loginScreen").style.display = "none";
-      document.getElementById("loginPassword").value = "";
-      selectedChatId = null;
-      activeFilter = "todos";
-      gestorAgentFilter = "todos";
-      if (loggedUser.role === "gestor") gestorTab = "dashboard";
+
+      sb.auth.getSession().then(async ({ data }) => {
+        if (data?.session?.user) await enterLoggedSession(data.session.user);
+      });
+    })();
+
+    async function doLogin() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginError');
+      const btn = document.getElementById('btnLoginSubmit');
+      errEl.style.display = 'none';
+
+      if (!email || !password) {
+        errEl.style.display = 'block'; errEl.textContent = 'Digite e-mail e senha.'; return;
+      }
+
+      btn.disabled = true; btn.textContent = 'Entrando...';
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      btn.disabled = false; btn.textContent = 'Entrar no Sistema';
+
+      if (error) {
+        errEl.style.display = 'block';
+        errEl.textContent = 'E-mail ou senha incorretos!';
+        return;
+      }
+      localStorage.setItem('central_last_email', email);
+      document.getElementById('loginPassword').value = '';
+      await enterLoggedSession(data.user);
+    }
+
+    async function enterLoggedSession(user) {
+      const { data: prof, error } = await sb.from('profiles').select('*').eq('id', user.id).single();
+      if (error || !prof) {
+        alert('Usuário sem perfil cadastrado na tabela profiles!');
+        await sb.auth.signOut();
+        return;
+      }
+      loggedProfile = prof;
+      document.getElementById('loginScreen').style.display = 'none';
+      await loadAllData();
+      setupRealtime();
+      if (loggedProfile.role === 'gestor') gestorTab = 'dashboard';
       else {
-        const firstMine = chats.find(c => c.agentId === loggedUser.id && c.status === "active");
-        if (firstMine) selectedChatId = firstMine.id;
+        const firstMine = chats.find(c => c.agent_id === loggedProfile.id && c.status === 'active');
+        if (firstMine) await selectChat(firstMine.id);
       }
       renderApp();
     }
 
-    function logout() {
-      loggedUser = null;
+    async function logout() {
+      await sb.auth.signOut();
+      loggedProfile = null;
       selectedChatId = null;
-      document.getElementById("loginScreen").style.display = "flex";
+      selectedMessages = [];
+      document.getElementById('loginScreen').style.display = 'flex';
     }
 
-    // ====== UTILITÁRIOS & HORÁRIOS ======
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-    function formatWhatsAppText(str) {
-      let safe = escapeHtml(str);
-      safe = safe.replace(/\*(.+?)\*/g, "<strong>$1</strong>");
-      safe = safe.replace(/_(.+?)_/g, "<em>$1</em>");
-      return safe;
-    }
-    function getContrastColor(hex) {
-      if (!hex || !hex.startsWith("#")) return "#ffffff";
-      const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
-      return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? "#0f172a" : "#ffffff";
-    }
-    function nowTime() { return new Date().toTimeString().slice(0, 5); }
-    function nowFullDate() {
-      const d = new Date();
-      return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${d.toTimeString().slice(0, 5)}`;
-    }
-    function getGreeting() {
-      const h = new Date().getHours();
-      if (h < 12) return "bom dia";
-      if (h < 18) return "boa tarde";
-      return "boa noite";
-    }
-    function formatWait(sec) {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
-    }
-    function formatWaitShort(sec) {
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = sec % 60;
-      if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
-      return m > 0 ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
-    }
-    function getStore(id) { return stores.find(s => s.id === id); }
-    function getUser(id) { return users.find(u => u.id === id); }
-    function getClientProfile(phone) {
-      if (!clientProfiles[phone]) clientProfiles[phone] = { tagText: "", tagColor: "#2563eb", comments: [] };
-      return clientProfiles[phone];
-    }
+    // ====== CARREGAR DADOS DO SUPABASE ======
+    async function loadAllData() {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
 
-    function getNextOpeningText(now = new Date()) {
-      const day = now.getDay();
-      const hm = now.getHours() * 60 + now.getMinutes();
+      const [rSet, rSto, rProf, rChips, rCli, rCom, rQuick, rChats, rHelps] = await Promise.all([
+        sb.from('system_settings').select('*').eq('id', 1).single(),
+        sb.from('stores').select('*').order('id'),
+        sb.from('profiles').select('*').order('name'),
+        sb.from('whatsapp_chips').select('*').order('instance_name'),
+        sb.from('clients').select('*'),
+        sb.from('client_comments').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false }),
+        sb.from('quick_replies').select('*').order('created_at', { ascending: false }),
+        sb.from('chats').select('*, msgs:messages(sender_type, is_gestor_silent, created_at)').order('last_message_at', { ascending: false }),
+        sb.from('daily_help_logs').select('*').gte('created_at', todayStart.toISOString())
+      ]);
 
-      if (systemSettings.isHolidayToday) {
-        if (hm < 8 * 60 + 30) return "hoje às 08:30";
-      } else {
-        if (day >= 2 && day <= 5 && hm < 7 * 60 + 30) return "hoje às 07:30";
-        if ((day === 1 || day === 6) && hm < 8 * 60 + 30) return "hoje às 08:30";
-      }
+      if (rSet.data) systemSettings = rSet.data;
+      stores = rSto.data || [];
+      profiles = rProf.data || [];
+      chips = rChips.data || [];
+      quickReplies = rQuick.data || [];
+      chats = rChats.data || [];
+      dailyHelpLogs = rHelps.data || [];
 
-      const nextDay = (day + 1) % 7;
-      if (nextDay === 0) return "na segunda-feira às 08:30";
-      if (nextDay === 1 || nextDay === 6) return "amanhã às 08:30";
-      return "amanhã às 07:30";
-    }
+      clientsMap = {};
+      (rCli.data || []).forEach(c => { clientsMap[c.phone] = c; });
 
-    function isOverdue(chat) { return chat.waitingSeconds >= systemSettings.queueAlertMinutes * 60; }
-    function isWaitingInQueue(chat) { return chat.status === "waiting" || chat.status === "waiting_help"; }
-    function getWaitingChats() {
-      return chats.filter(isWaitingInQueue).sort((a, b) => b.waitingSeconds - a.waitingSeconds);
-    }
-    function isWaitingReply(chat) {
-      if (chat.status === "archived" || chat.ignorePending) return false;
-      for (let i = chat.messages.length - 1; i >= 0; i--) {
-        const m = chat.messages[i];
-        if (m.from === "system") continue;
-        if (m.from === "agent" && m.isGestorSilent) continue;
-        return m.from === "client";
-      }
-      return false;
-    }
-    function getVisibleOverdueChats() {
-      return chats.filter(c => {
-        if (c.status === "archived") return false;
-        if (loggedUser && loggedUser.role === "agent" && c.status === "active" && c.agentId !== loggedUser.id && c.helperId !== loggedUser.id) return false;
-        const needsReply = isWaitingInQueue(c) || isWaitingReply(c);
-        return needsReply && isOverdue(c);
+      commentsMap = {};
+      (rCom.data || []).forEach(cm => {
+        if (!commentsMap[cm.client_phone]) commentsMap[cm.client_phone] = [];
+        commentsMap[cm.client_phone].push(cm);
       });
-    }
-    function getEarliestLunchReturn() {
-      const lunchAgents = users.filter(u => u.role === "agent" && u.status === "lunch" && u.returnTime);
-      if (lunchAgents.length === 0) return "em breve";
-      const sorted = [...lunchAgents].sort((a, b) => a.returnTime.localeCompare(b.returnTime));
-      return sorted[0].returnTime;
+
+      // Atualiza loggedProfile com os dados frescos
+      const me = profiles.find(p => p.id === loggedProfile.id);
+      if (me) loggedProfile = me;
     }
 
+    async function loadChatMessages(chatId) {
+      const { data } = await sb.from('messages').select('*').eq('chat_id', chatId).order('created_at', { ascending: true });
+      selectedMessages = data || [];
+    }
+
+    // ====== TEMPO REAL (REALTIME) ======
+    function setupRealtime() {
+      if (realtimeInitialized) return;
+      realtimeInitialized = true;
+
+      sb.channel('central-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
+          const msg = payload.new;
+          if (!msg) return;
+
+          // Atualiza resumo no chat correspondente
+          const ch = chats.find(c => c.id === msg.chat_id);
+          if (payload.eventType === 'INSERT') {
+            if (ch) {
+              ch.msgs = ch.msgs || [];
+              ch.msgs.push({ sender_type: msg.sender_type, is_gestor_silent: msg.is_gestor_silent, created_at: msg.created_at });
+            }
+            if (msg.chat_id === selectedChatId) {
+              if (!selectedMessages.some(m => m.id === msg.id)) {
+                selectedMessages.push(msg);
+                appendMessageBubbleUI(msg);
+              }
+            }
+          } else if (payload.eventType === 'UPDATE' && msg.chat_id === selectedChatId) {
+            const idx = selectedMessages.findIndex(m => m.id === msg.id);
+            if (idx >= 0) {
+              selectedMessages[idx] = msg;
+              const statusEl = document.getElementById(`msg-status-${msg.id}`);
+              if (statusEl) statusEl.textContent = deliveryIcon(msg.delivery_status);
+            }
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, async (payload) => {
+          if (payload.eventType === 'INSERT') {
+            await loadAllData();
+          } else if (payload.eventType === 'UPDATE') {
+            const updated = payload.new;
+            const idx = chats.findIndex(c => c.id === updated.id);
+            if (idx >= 0) {
+              chats[idx] = { ...chats[idx], ...updated };
+            } else {
+              await loadAllData();
+            }
+            // Atualiza barra de digitando IA sem perder foco de digitação
+            if (updated.id === selectedChatId) {
+              const bar = document.getElementById('aiTypingBar');
+              if (bar) bar.classList.toggle('hidden', !updated.ai_typing);
+            }
+          }
+          refreshVisibleViewsOnly();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
+          const { data } = await sb.from('profiles').select('*').order('name');
+          if (data) profiles = data;
+          const me = profiles.find(p => p.id === loggedProfile.id);
+          if (me) loggedProfile = me;
+          refreshVisibleViewsOnly(true);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'whatsapp_chips' }, async () => {
+          const { data } = await sb.from('whatsapp_chips').select('*').order('instance_name');
+          if (data) chips = data;
+          if (loggedProfile.role === 'gestor' && gestorTab === 'dashboard') renderGestorDashboard();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, async (payload) => {
+          if (payload.new) clientsMap[payload.new.phone] = payload.new;
+          renderChatList();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'client_comments' }, async () => {
+          const { data } = await sb.from('client_comments').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false });
+          commentsMap = {};
+          (data || []).forEach(cm => {
+            if (!commentsMap[cm.client_phone]) commentsMap[cm.client_phone] = [];
+            commentsMap[cm.client_phone].push(cm);
+          });
+          if (selectedChatId) updateHeaderCommentCount();
+        })
+        .subscribe();
+    }
+
+    function refreshVisibleViewsOnly(updateHeader = false) {
+      updateTopAlertsUI();
+      if (updateHeader) renderHeaderOnly();
+      if (loggedProfile.role === 'gestor') {
+        if (gestorTab === 'dashboard') renderGestorDashboard();
+        else if (gestorTab === 'report') renderGestorReport();
+        else renderChatList();
+      } else {
+        renderChatList();
+      }
+      if (document.getElementById('modalQueue').classList.contains('open')) renderQueueModal();
+    }
+
+    function updateHeaderCommentCount() {
+      const ch = chats.find(c => c.id === selectedChatId);
+      if (!ch) return;
+      const el = document.getElementById('headerCommentCount');
+      if (el) {
+        const n = getComments(ch.client_phone).length;
+        el.textContent = n;
+        el.className = `count-balloon ${n > 0 ? 'has-notes' : ''}`;
+      }
+    }
+
+    function deliveryIcon(st) {
+      if (st === 'pending') return '🕒';
+      if (st === 'failed') return '❌';
+      return '✓';
+    }
+
+    function appendMessageBubbleUI(m) {
+      const box = document.getElementById('messagesBox');
+      if (!box) return;
+      const div = document.createElement('div');
+      if (m.sender_type === 'system') {
+        div.className = 'msg system';
+        div.textContent = m.body;
+      } else {
+        const helpClass = m.is_help_msg ? (m.sender_type === 'client' ? 'help-client-msg' : 'help-msg') : '';
+        div.className = `msg ${m.sender_type} ${helpClass}`;
+        div.innerHTML = `
+          ${m.sender_name ? `<div class="msg-sender">${escapeHtml(m.sender_name)} ${m.is_help_msg && m.sender_type !== 'client' ? '(Cobertura 🤝)' : ''}</div>` : ''}
+          <div class="msg-body">${formatWhatsAppText(m.body)}</div>
+          <div class="msg-meta">
+            <span>${formatTimeHM(m.created_at)}</span>
+            ${m.sender_type === 'agent' ? `<span id="msg-status-${m.id}">${deliveryIcon(m.delivery_status)}</span>` : ''}
+          </div>
+        `;
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // ====== HEADER & ALERTAS ======
     function updateTopAlertsUI() {
-      const btn = document.getElementById("btnQueueTop");
-      const overdueBalloon = document.getElementById("overdueBalloonTop");
+      const btn = document.getElementById('btnQueueTop');
+      const overdueBalloon = document.getElementById('overdueBalloonTop');
       if (!btn || !overdueBalloon) return;
 
       const waiting = getWaitingChats();
       const waitingOverdueCount = waiting.filter(isOverdue).length;
 
-      btn.className = `btn-top ${waiting.length > 0 ? "queue-alert" : ""}`;
-      btn.innerHTML = `🔔 Espera (${waiting.length}) ${waitingOverdueCount > 0 ? `<span class="inner-badge">⏰ ${waitingOverdueCount}</span>` : ""}`;
+      btn.className = `btn-top ${waiting.length > 0 ? 'queue-alert' : ''}`;
+      btn.innerHTML = `🔔 Espera (${waiting.length}) ${waitingOverdueCount > 0 ? `<span class="inner-badge">⏰ ${waitingOverdueCount}</span>` : ''}`;
 
       const totalOverdue = getVisibleOverdueChats().length;
-      overdueBalloon.className = `overdue-balloon ${totalOverdue === 0 ? "ok" : ""}`;
+      overdueBalloon.className = `overdue-balloon ${totalOverdue === 0 ? 'ok' : ''}`;
       overdueBalloon.innerHTML = totalOverdue > 0
-        ? `⏰ ${totalOverdue} ${totalOverdue === 1 ? "atrasada" : "atrasadas"}`
+        ? `⏰ ${totalOverdue} ${totalOverdue === 1 ? 'atrasada' : 'atrasadas'}`
         : `✓ 0 atrasadas`;
     }
 
-    // ====== RENDER PRINCIPAL ======
-    function renderApp() {
-      const badge = document.getElementById("headerRoleBadge");
-      const btnEmerg = document.getElementById("btnHeaderEmergency");
-      const top = document.getElementById("topControls");
-      const gestorView = document.getElementById("gestorView");
-      const chatView = document.getElementById("chatView");
+    function renderHeaderOnly() {
+      const badge = document.getElementById('headerRoleBadge');
+      const btnEmerg = document.getElementById('btnHeaderEmergency');
+      const top = document.getElementById('topControls');
+      btnEmerg.classList.remove('hidden');
 
-      btnEmerg.classList.remove("hidden"); // Visível logo à direita do nome para Gestor E Atendentes!
-
-      if (loggedUser.role === "gestor") {
-        badge.className = "role-badge role-gestor";
-        badge.textContent = `👑 ${loggedUser.name}`;
+      if (loggedProfile.role === 'gestor') {
+        badge.className = 'role-badge role-gestor';
+        badge.textContent = `👑 ${loggedProfile.name}`;
         top.innerHTML = `
           <span id="overdueBalloonTop" class="overdue-balloon ok">✓ 0 atrasadas</span>
           <button id="btnQueueTop" class="btn-top" onclick="openQueueModal()">🔔 Espera (0)</button>
-          <button class="btn-top ${gestorTab === "dashboard" ? "active-tab" : ""}" onclick="switchGestorTab('dashboard')">📊 Painel & Lojas</button>
-          <button class="btn-top ${gestorTab === "report" ? "active-tab" : ""}" onclick="switchGestorTab('report')">📈 Relatório do Dia</button>
-          <button class="btn-top ${gestorTab === "chats" ? "active-tab" : ""}" onclick="switchGestorTab('chats')">💬 Todos os Chats</button>
-          <button class="btn-top" onclick="openSimModal()">📲 Simular</button>
+          <button class="btn-top ${gestorTab === 'dashboard' ? 'active-tab' : ''}" onclick="switchGestorTab('dashboard')">📊 Painel & Lojas</button>
+          <button class="btn-top ${gestorTab === 'report' ? 'active-tab' : ''}" onclick="switchGestorTab('report')">📈 Relatório do Dia</button>
+          <button class="btn-top ${gestorTab === 'chats' ? 'active-tab' : ''}" onclick="switchGestorTab('chats')">💬 Todos os Chats</button>
           <button class="btn-top btn-logout" onclick="logout()">Sair</button>
         `;
-        updateTopAlertsUI();
+      } else {
+        badge.className = 'role-badge role-agent';
+        badge.textContent = `👤 ${loggedProfile.name}`;
+        const isLunch = loggedProfile.status === 'lunch';
+        const isOnline = loggedProfile.status === 'online';
+        top.innerHTML = `
+          <span id="overdueBalloonTop" class="overdue-balloon ok">✓ 0 atrasadas</span>
+          <button id="btnQueueTop" class="btn-top" onclick="openQueueModal()">🔔 Espera (0)</button>
+          <button class="btn-top ${isOnline ? 'online' : isLunch ? 'lunch' : ''}" onclick="openAgentStatusModal()">
+            ${isOnline ? '🟢 Atendendo (Normal)' : isLunch ? `🍽️ Almoço (volta ${loggedProfile.return_time})` : '⚪ Offline'}
+          </button>
+          <button class="btn-top btn-logout" onclick="logout()">Sair</button>
+        `;
+      }
+      updateTopAlertsUI();
+    }
 
-        if (gestorTab === "dashboard") {
-          gestorView.classList.remove("hidden"); chatView.classList.add("hidden"); renderGestorDashboard();
-        } else if (gestorTab === "report") {
-          gestorView.classList.remove("hidden"); chatView.classList.add("hidden"); renderGestorReport();
+    function renderApp() {
+      renderHeaderOnly();
+      const gestorView = document.getElementById('gestorView');
+      const chatView = document.getElementById('chatView');
+
+      if (loggedProfile.role === 'gestor') {
+        if (gestorTab === 'dashboard') {
+          gestorView.classList.remove('hidden'); chatView.classList.add('hidden'); renderGestorDashboard();
+        } else if (gestorTab === 'report') {
+          gestorView.classList.remove('hidden'); chatView.classList.add('hidden'); renderGestorReport();
         } else {
-          gestorView.classList.add("hidden"); chatView.classList.remove("hidden"); renderChatInterface();
+          gestorView.classList.add('hidden'); chatView.classList.remove('hidden'); renderChatInterface();
         }
       } else {
-        badge.className = "role-badge role-agent";
-        badge.textContent = `👤 ${loggedUser.name}`;
-        const isLunch = loggedUser.status === "lunch";
-        const isOnline = loggedUser.status === "online";
-        top.innerHTML = `
-          <span id="overdueBalloonTop" class="overdue-balloon ok">✓ 0 atrasadas</span>
-          <button id="btnQueueTop" class="btn-top" onclick="openQueueModal()">🔔 Espera (0)</button>
-          <button class="btn-top ${isOnline ? "online" : isLunch ? "lunch" : ""}" onclick="openAgentStatusModal()">
-            ${isOnline ? "🟢 Atendendo (Normal)" : isLunch ? `🍽️ Almoço (volta ${loggedUser.returnTime})` : "⚪ Offline"}
-          </button>
-          <button class="btn-top" onclick="openSimModal()">📲 Simular Cliente</button>
-          <button class="btn-top btn-logout" onclick="logout()">Sair</button>
-        `;
-        updateTopAlertsUI();
-        gestorView.classList.add("hidden");
-        chatView.classList.remove("hidden");
+        gestorView.classList.add('hidden');
+        chatView.classList.remove('hidden');
         renderChatInterface();
       }
     }
 
     function switchGestorTab(tab) { gestorTab = tab; renderApp(); }
 
-    // ====== STATUS DO ATENDENTE ======
+    // ====== STATUS DO ATENDENTE (ATENDENDO / ALMOÇO / OFFLINE) ======
     function openAgentStatusModal() {
-      const st = loggedUser.status;
-      document.getElementById("agentStatusBody").innerHTML = `
+      const st = loggedProfile.status;
+      document.getElementById('agentStatusBody').innerHTML = `
         <p style="font-size:12.5px;color:var(--muted);">Escolha seu status atual:</p>
-        <div class="mode-option ${st === "online" ? "selected" : ""}" onclick="setAgentStatus('online')">
+        <div class="mode-option ${st === 'online' ? 'selected' : ''}" onclick="setAgentStatus('online')">
           <strong>🟢 Atendendo (Normal)</strong>
           <span>Atendimento humano normal. Clientes cobertos no almoço voltam para mim automaticamente!</span>
         </div>
-        <div class="mode-option ${st === "lunch" ? "selected" : ""}" onclick="setAgentStatus('lunch')">
+        <div class="mode-option ${st === 'lunch' ? 'selected' : ''}" onclick="setAgentStatus('lunch')">
           <strong>🍽️ Almoço / Pausa</strong>
           <span>Meus clientes vão para a Espera como Ajuda para colegas online cobrirem (ou IA avisa minha volta se todos estiverem em pausa).</span>
         </div>
-        <div class="field" style="${loggedUser.status === "lunch" ? "" : "display:none;"}">
+        <div class="field" style="${loggedProfile.status === 'lunch' ? '' : 'display:none;'}">
           <label>Horário que você volta do almoço/pausa:</label>
-          <input type="time" value="${loggedUser.returnTime || "13:30"}" onchange="loggedUser.returnTime=this.value; renderApp();" />
+          <input type="time" value="${loggedProfile.return_time || '13:30'}" onchange="updateMyReturnTime(this.value)" />
         </div>
-        <div class="mode-option ${st === "offline" ? "selected" : ""}" onclick="setAgentStatus('offline')">
+        <div class="mode-option ${st === 'offline' ? 'selected' : ''}" onclick="setAgentStatus('offline')">
           <strong>⚪ Offline (Fim de expediente)</strong>
           <span>Encerrei meu turno por hoje.</span>
         </div>
         <button class="btn-send" onclick="closeModal('modalAgentStatus')">Concluir</button>
       `;
-      openModal("modalAgentStatus");
+      openModal('modalAgentStatus');
     }
 
-    function setAgentStatus(newStatus) {
-      const prev = loggedUser.status;
-      loggedUser.status = newStatus;
-      if (newStatus === "lunch" && !loggedUser.returnTime) loggedUser.returnTime = "13:30";
+    async function updateMyReturnTime(val) {
+      loggedProfile.return_time = val;
+      await sb.from('profiles').update({ return_time: val }).eq('id', loggedProfile.id);
+      renderHeaderOnly();
+    }
 
-      if (prev === "lunch" && newStatus === "online") {
-        let returnedCount = 0;
-        chats.forEach(c => {
-          if (c.agentId === loggedUser.id) {
-            if (c.status === "waiting_help") { c.status = "active"; returnedCount++; }
-            if (c.helperId) {
-              const helper = getUser(c.helperId);
-              c.messages.push({
-                from: "system",
-                text: `🟢 ${loggedUser.name} voltou do almoço e reassumiu este atendimento (cobertura de ${helper ? helper.name : "colega"} encerrada).`,
-                time: nowTime()
-              });
-              c.helperId = null;
-              returnedCount++;
-            }
+    async function setAgentStatus(newStatus) {
+      const prev = loggedProfile.status;
+      const retTime = newStatus === 'lunch' ? (loggedProfile.return_time || '13:30') : loggedProfile.return_time;
+      loggedProfile.status = newStatus;
+      loggedProfile.return_time = retTime;
+
+      await sb.from('profiles').update({ status: newStatus, return_time: retTime }).eq('id', loggedProfile.id);
+
+      if (prev === 'lunch' && newStatus === 'online') {
+        const myCovered = chats.filter(c => c.agent_id === loggedProfile.id && (c.status === 'waiting_help' || c.helper_id));
+        for (const c of myCovered) {
+          const helper = getProfile(c.helper_id);
+          await sb.from('chats').update({ status: 'active', helper_id: null }).eq('id', c.id);
+          if (c.helper_id) {
+            await sb.from('messages').insert({
+              chat_id: c.id, sender_type: 'system', delivery_status: 'sent',
+              body: `🟢 ${loggedProfile.name} voltou do almoço e reassumiu este atendimento (cobertura de ${helper ? helper.name : 'colega'} encerrada).`
+            });
           }
-        });
-        if (returnedCount > 0) {
-          alert(`🟢 Bem-vindo(a) de volta, ${loggedUser.name}!\n\n${returnedCount} atendimento(s) que estavam em pausa/cobertura voltaram automaticamente para você!`);
         }
+        await loadAllData();
       }
       renderApp();
       openAgentStatusModal();
@@ -1027,116 +1022,139 @@
 
     // ====== + NOVO CONTATO ======
     function openNewContactModal() {
-      const connectedChips = chips.filter(ch => ch.status === "conectado");
-      document.getElementById("newContactChip").innerHTML = connectedChips.map(ch =>
-        `<option value="${ch.id}">${escapeHtml(ch.phone)} — ${escapeHtml(ch.role)}</option>`
-      ).join("");
-      document.getElementById("newContactPhone").value = "";
-      document.getElementById("newContactName").value = "";
+      const connectedChips = chips.filter(ch => ch.status === 'conectado');
+      const listChips = connectedChips.length > 0 ? connectedChips : chips;
+      document.getElementById('newContactChip').innerHTML = listChips.map(ch =>
+        `<option value="${ch.id}">${escapeHtml(ch.phone)} — ${escapeHtml(ch.role_label)} (${ch.status})</option>`
+      ).join('');
+      document.getElementById('newContactPhone').value = '';
+      document.getElementById('newContactName').value = '';
+
+      const agWrap = document.getElementById('newContactAgentWrap');
+      if (loggedProfile.role === 'gestor') {
+        agWrap.classList.remove('hidden');
+        document.getElementById('newContactAgent').innerHTML = profiles.map(p =>
+          `<option value="${p.id}">${escapeHtml(p.name)} (${p.role === 'gestor' ? 'Gestor' : p.sector})</option>`
+        ).join('');
+      } else {
+        agWrap.classList.add('hidden');
+      }
+
       updateNewContactStores();
-      openModal("modalNewContact");
-      setTimeout(() => document.getElementById("newContactPhone").focus(), 50);
+      openModal('modalNewContact');
+      setTimeout(() => document.getElementById('newContactPhone').focus(), 50);
     }
 
     function updateNewContactStores() {
-      const chipId = document.getElementById("newContactChip").value;
+      const chipId = document.getElementById('newContactChip').value;
       const chip = chips.find(c => c.id === chipId);
-      const allowed = chip && chip.storeIds.length > 0
-        ? stores.filter(s => chip.storeIds.includes(s.id) && s.active)
+      const allowed = chip && chip.store_ids?.length > 0
+        ? stores.filter(s => chip.store_ids.includes(s.id) && s.active)
         : stores.filter(s => s.active);
-      document.getElementById("newContactStore").innerHTML = allowed.map(s =>
+      document.getElementById('newContactStore').innerHTML = allowed.map(s =>
         `<option value="${s.id}">${escapeHtml(s.name)}</option>`
-      ).join("");
+      ).join('');
     }
 
-    function createNewContactChat() {
-      const phone = document.getElementById("newContactPhone").value.trim();
-      const name = document.getElementById("newContactName").value.trim() || phone;
-      const chipId = document.getElementById("newContactChip").value;
-      const storeId = document.getElementById("newContactStore").value;
-      if (!phone) { alert("Digite o telefone do contato."); return; }
+    async function createNewContactChat() {
+      const rawPhone = document.getElementById('newContactPhone').value.trim();
+      const phone = normalizeBrPhone(rawPhone);
+      const name = document.getElementById('newContactName').value.trim() || formatPhoneDisplay(phone);
+      const chipId = document.getElementById('newContactChip').value;
+      const storeId = document.getElementById('newContactStore').value;
+      if (phone.length < 10) { alert('Digite um telefone válido com DDD.'); return; }
 
-      let existing = chats.find(c => c.clientPhone === phone && c.storeId === storeId && c.status !== "archived");
+      const ownerId = loggedProfile.role === 'gestor' ? document.getElementById('newContactAgent').value : loggedProfile.id;
+
+      await sb.from('clients').upsert({ phone, name, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
+
+      let existing = chats.find(c => c.client_phone === phone && c.store_id === storeId && c.status !== 'archived');
       if (!existing) {
-        existing = {
-          id: Date.now(), clientName: name, clientPhone: phone, storeId, chipId,
-          sector: loggedUser.role === "agent" ? loggedUser.sector : "Vendas",
-          agentId: loggedUser.role === "agent" ? loggedUser.id : 1, helperId: null,
-          status: "active", lastTime: nowTime(), waitingSeconds: 0, unreadCount: 0,
-          ignorePending: true, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
-          messages: [{ from: "system", text: `📲 Conversa iniciada por ${loggedUser.name} via + Novo Contato (${getStore(storeId).name}).`, time: nowTime() }]
-        };
-        chats.unshift(existing);
+        const { data: created, error } = await sb.from('chats').insert({
+          client_phone: phone,
+          store_id: storeId,
+          chip_id: chipId || null,
+          sector: loggedProfile.sector || 'Vendas',
+          agent_id: ownerId,
+          status: 'active',
+          ignore_pending: true,
+          last_message_preview: 'Nova conversa iniciada',
+          last_message_at: new Date().toISOString()
+        }).select().single();
+
+        if (error) { alert('Erro ao criar conversa: ' + error.message); return; }
+        await sb.from('messages').insert({
+          chat_id: created.id, sender_type: 'system', delivery_status: 'sent',
+          body: `📲 Conversa iniciada por ${loggedProfile.name} via + Novo Contato (${getStore(storeId).name}).`
+        });
+        await loadAllData();
+        existing = chats.find(c => c.id === created.id);
       }
 
-      selectedChatId = existing.id;
-      closeModal("modalNewContact");
-      if (loggedUser.role === "gestor") gestorTab = "chats";
+      closeModal('modalNewContact');
+      if (loggedProfile.role === 'gestor') gestorTab = 'chats';
+      await selectChat(existing.id);
       renderApp();
-      setTimeout(() => focusComposer(true), 40);
+      setTimeout(() => focusComposer(true), 50);
     }
 
     // ====== BOTÃO 🚨 EMERGÊNCIA ======
-    let emergencyMode = "waiting";
+    let emergencyMode = 'waiting';
     function openEmergencyModal() {
-      emergencyMode = "waiting";
+      emergencyMode = 'waiting';
       renderEmergencyModal();
-      openModal("modalEmergency");
+      openModal('modalEmergency');
     }
 
-    function getEmergencyTargets() {
-      if (emergencyMode === "waiting") return getWaitingChats();
+    function getEmergencyTargets(mode = emergencyMode) {
+      if (mode === 'waiting') return getWaitingChats();
       return chats.filter(c => {
-        if (c.status !== "active" || !isWaitingReply(c) || c.waitingSeconds < 600) return false;
-        if (loggedUser.role === "agent") return c.agentId === loggedUser.id || c.helperId === loggedUser.id;
+        if (c.status !== 'active' || !isWaitingReply(c) || getWaitingSeconds(c) < 600) return false;
+        if (loggedProfile.role === 'agent') return c.agent_id === loggedProfile.id || c.helper_id === loggedProfile.id;
         return true;
       });
     }
 
     function renderEmergencyModal() {
-      const targets = getEmergencyTargets();
-      const overdueCount = chats.filter(c => {
-        if (c.status !== "active" || !isWaitingReply(c) || c.waitingSeconds < 600) return false;
-        if (loggedUser.role === "agent") return c.agentId === loggedUser.id || c.helperId === loggedUser.id;
-        return true;
-      }).length;
-
-      const defaultMsg = emergencyMode === "waiting"
+      const targets = getEmergencyTargets(emergencyMode);
+      const overdueCount = getEmergencyTargets('overdue10').length;
+      const defaultMsg = emergencyMode === 'waiting'
         ? "Olá! Obrigado por aguardar 😊 Estamos com muitos atendimentos simultâneos no momento, mas já já vamos te atender.\n\nSe quiser ir adiantando e vendo nossas opções, acesse nosso catálogo:\n{link_catalogo}"
         : "Olá! Nosso servidor de atendimento está um pouco lento no momento, mas já estamos normalizando. Vamos apenas reiniciar rapidamente o sistema e já voltamos a falar com você.\n\nMuito obrigado por aguardar! 🙏";
 
-      document.getElementById("emergencyBody").innerHTML = `
+      document.getElementById('emergencyBody').innerHTML = `
         <div class="emerg-tab-row">
-          <button class="emerg-tab-btn ${emergencyMode === "waiting" ? "active" : ""}" onclick="emergencyMode='waiting'; renderEmergencyModal();">
+          <button class="emerg-tab-btn ${emergencyMode === 'waiting' ? 'active' : ''}" onclick="emergencyMode='waiting'; renderEmergencyModal();">
             🔔 Na Espera (${getWaitingChats().length})
           </button>
-          <button class="emerg-tab-btn ${emergencyMode === "overdue10" ? "active" : ""}" onclick="emergencyMode='overdue10'; renderEmergencyModal();">
+          <button class="emerg-tab-btn ${emergencyMode === 'overdue10' ? 'active' : ''}" onclick="emergencyMode='overdue10'; renderEmergencyModal();">
             ⏰ +10 min Sem Resposta (${overdueCount})
           </button>
         </div>
 
         <p style="font-size:12px;color:#475569;">
-          ${emergencyMode === "waiting"
-            ? "Envia para os clientes da Espera <strong>SEM tirar eles da espera</strong> e sem apagar notificações. O trecho <code>{link_catalogo}</code> troca automaticamente para Mundo Carol ou MC Embalagens!"
-            : "Envia para clientes em atendimento que estão há mais de 10 minutos aguardando resposta (fora da espera)."}
+          ${emergencyMode === 'waiting'
+            ? 'Envia para os clientes da Espera <strong>SEM tirar eles da espera</strong> e sem apagar notificações. O trecho <code>{link_catalogo}</code> troca automaticamente para Mundo Carol ou MC Embalagens!'
+            : 'Envia para clientes em atendimento que estão há mais de 10 minutos aguardando resposta.'}
         </p>
 
         <div class="field">
-          <label>Destinatários (padrão: Todos marcados — desmarque se quiser enviar individual)</label>
+          <label>Destinatários (padrão: Todos marcados)</label>
           <div class="emerg-target-list">
             ${targets.length === 0
               ? `<span style="font-size:12px;color:#94a3b8;">Nenhum cliente nesta condição no momento.</span>`
               : targets.map(c => {
-                  const st = getStore(c.storeId);
+                  const st = getStore(c.store_id);
+                  const cli = getClient(c.client_phone);
                   return `
                     <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
                       <input type="checkbox" class="emerg-chk" value="${c.id}" checked />
-                      <strong>${escapeHtml(c.clientName)}</strong>
-                      <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name.split("—")[0].trim())}</span>
-                      <span style="color:#dc2626;margin-left:auto;font-size:11px;">⏱️ ${formatWaitShort(c.waitingSeconds)}</span>
+                      <strong>${escapeHtml(cli.name)}</strong>
+                      <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name.split('—')[0].trim())}</span>
+                      <span style="color:#dc2626;margin-left:auto;font-size:11px;">⏱️ ${formatWaitShort(getWaitingSeconds(c))}</span>
                     </label>
                   `;
-                }).join("")}
+                }).join('')}
           </div>
         </div>
 
@@ -1145,366 +1163,196 @@
           <textarea id="emergencyMsgInput" rows="5">${escapeHtml(defaultMsg)}</textarea>
         </div>
 
-        <button class="btn-send" style="background:#dc2626;" onclick="sendEmergencyMessages()" ${targets.length === 0 ? "disabled" : ""}>
+        <button class="btn-send" style="background:#dc2626;" onclick="sendEmergencyMessages()" ${targets.length === 0 ? 'disabled' : ''}>
           🚨 Disparar Emergência Agora (${targets.length})
         </button>
       `;
     }
 
-    function sendEmergencyMessages() {
-      const rawText = document.getElementById("emergencyMsgInput").value.trim();
+    async function sendEmergencyMessages() {
+      const rawText = document.getElementById('emergencyMsgInput').value.trim();
       if (!rawText) return;
-      const checkedIds = [...document.querySelectorAll(".emerg-chk:checked")].map(el => Number(el.value));
-      if (checkedIds.length === 0) { alert("Selecione pelo menos um cliente."); return; }
+      const checkedIds = [...document.querySelectorAll('.emerg-chk:checked')].map(el => el.value);
+      if (checkedIds.length === 0) { alert('Selecione pelo menos um cliente.'); return; }
 
-      checkedIds.forEach(cid => {
+      for (const cid of checkedIds) {
         const chat = chats.find(c => c.id === cid);
-        if (!chat) return;
-        const st = getStore(chat.storeId);
-        const finalMsg = rawText.replace(/\{link_catalogo\}/g, st.catalogUrl || "nosso site");
-        chat.messages.push({
-          from: "agent",
-          senderName: `🚨 Aviso Emergência (${loggedUser.name})`,
-          isGestorSilent: true,
-          text: finalMsg,
-          time: nowTime()
+        if (!chat) continue;
+        const st = getStore(chat.store_id);
+        const finalMsg = rawText.replace(/\{link_catalogo\}/g, st.catalog_url || 'nosso site');
+        await sb.from('messages').insert({
+          chat_id: chat.id,
+          sender_type: 'agent',
+          sender_name: `🚨 Emergência (${loggedProfile.name})`,
+          is_gestor_silent: true,
+          body: finalMsg,
+          delivery_status: 'pending'
         });
-      });
+      }
 
-      closeModal("modalEmergency");
-      alert(`🚨 Mensagem de emergência enviada para ${checkedIds.length} cliente(s)!\n\nNinguém foi removido da Espera nem perdeu prioridade.`);
-      renderApp();
-      setTimeout(() => focusComposer(true), 40);
+      closeModal('modalEmergency');
+      alert(`🚨 Mensagem de emergência enviada para disparo em ${checkedIds.length} cliente(s)!`);
     }
 
     // ====== CENTRAL DE ESPERA ======
-    function openQueueModal() { renderQueueModal(); openModal("modalQueue"); }
+    function openQueueModal() { renderQueueModal(); openModal('modalQueue'); }
 
     function renderQueueModal() {
       const waiting = getWaitingChats();
       const overdueCount = waiting.filter(isOverdue).length;
-      const isGestor = loggedUser.role === "gestor";
-      document.getElementById("queueModalTitle").textContent = isGestor
-        ? "🔔 Central de Espera (Informativo do Gestor)"
-        : "🔔 Central de Espera — Puxar ou Ajudar Colega";
+      const isGestor = loggedProfile.role === 'gestor';
+      document.getElementById('queueModalTitle').textContent = isGestor
+        ? '🔔 Central de Espera (Informativo do Gestor)'
+        : '🔔 Central de Espera — Puxar ou Ajudar Colega';
 
-      document.getElementById("queueModalBody").innerHTML = `
+      document.getElementById('queueModalBody').innerHTML = `
         ${isGestor ? `
           <div style="background:#fef3c7;border:1px solid #fde68a;color:#92400e;padding:9px 12px;border-radius:8px;font-size:12px;">
             👁️ <strong>Visão do Gestor:</strong> Abrir ou responder <strong>não</strong> tira o cliente da espera e <strong>não</strong> apaga a bolinha verde da equipe.
           </div>
-        ` : ""}
+        ` : ''}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);">
           <span style="font-size:12px;color:#475569;">
-            🔊 Beep após <strong>${systemSettings.queueAlertMinutes} min</strong> •
-            ${overdueCount > 0 ? `<strong style="color:#dc2626;">${overdueCount} atrasada(s)</strong>` : "Nenhuma atrasada"}
+            🔊 Beep após <strong>${systemSettings.queue_alert_minutes} min</strong> •
+            ${overdueCount > 0 ? `<strong style="color:#dc2626;">${overdueCount} atrasada(s)</strong>` : 'Nenhuma atrasada'}
           </span>
-          <div style="display:flex;gap:6px;">
-            <button class="btn-sm" onclick="fastForwardWait()">⏩ +2 min (Testar Beep)</button>
-            <button class="btn-sm" onclick="toggleMuteSound()">${systemSettings.soundMuted ? "🔇 Mudo" : "🔊 Som Ativo"}</button>
-          </div>
+          <button class="btn-sm" onclick="toggleMuteSound()">${soundMuted ? '🔇 Som Mudo' : '🔊 Som Ativo'}</button>
         </div>
 
         ${waiting.length === 0
           ? `<div style="text-align:center;padding:30px;color:#64748b;font-size:14px;">🎉 Nenhum cliente aguardando na Central de Espera!</div>`
           : waiting.map(c => {
-              const st = getStore(c.storeId);
-              const owner = getUser(c.agentId);
-              const isHelp = c.status === "waiting_help";
+              const st = getStore(c.store_id);
+              const cli = getClient(c.client_phone);
+              const owner = getProfile(c.agent_id);
+              const isHelp = c.status === 'waiting_help';
               const overdue = isOverdue(c);
-              const lastClientMsg = [...c.messages].reverse().find(m => m.from === "client");
+              const sec = getWaitingSeconds(c);
               return `
-                <div class="queue-card ${isHelp ? "help-req" : overdue ? "overdue" : ""}">
+                <div class="queue-card ${isHelp ? 'help-req' : overdue ? 'overdue' : ''}">
                   <div style="flex:1;min-width:0;">
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                      <strong>${escapeHtml(c.clientName)}</strong>
+                      <strong>${escapeHtml(cli.name)}</strong>
                       <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name)}</span>
-                      ${isHelp ? `<span class="pill pill-blue">🤝 Ajuda p/ ${owner ? escapeHtml(owner.name) : "Colega"} (volta ${owner ? owner.returnTime : "?"})</span>` : ""}
+                      ${isHelp ? `<span class="pill pill-blue">🤝 Ajuda p/ ${owner ? escapeHtml(owner.name) : 'Colega'} (volta ${owner?.return_time || '?'})</span>` : ''}
                     </div>
                     <div style="font-size:12px;color:#475569;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                      "${lastClientMsg ? escapeHtml(lastClientMsg.text) : "Iniciou contato"}"
+                      "${escapeHtml(c.last_message_preview || 'Iniciou contato')}"
                     </div>
                     <div style="margin-top:5px;display:flex;gap:8px;align-items:center;">
-                      <span class="pill ${overdue ? "pill-red" : "pill-blue"}">⏱️ Esperando: ${formatWait(c.waitingSeconds)}</span>
-                      <small style="color:#64748b;">${escapeHtml(c.clientPhone)}</small>
+                      <span class="pill ${overdue ? 'pill-red' : 'pill-blue'}">⏱️ Esperando: ${formatWait(sec)}</span>
+                      <small style="color:#64748b;">${escapeHtml(formatPhoneDisplay(c.client_phone))}</small>
                     </div>
                   </div>
                   ${isGestor
-                    ? `<button class="btn-sm" style="padding:8px 12px;" onclick="gestorViewWaitingChat(${c.id})">👁️ Ver Chat</button>`
+                    ? `<button class="btn-sm" style="padding:8px 12px;" onclick="gestorViewWaitingChat('${c.id}')">👁️ Ver Chat</button>`
                     : isHelp
-                      ? `<button class="btn-sm" style="background:#2563eb;color:#fff;border:none;padding:9px 14px;" onclick="helpFromQueue(${c.id})">🤝 Ajudar</button>`
-                      : `<button class="btn-sm btn-primary-sm" style="padding:9px 14px;" onclick="pullFromQueue(${c.id})">✋ Puxar</button>`}
+                      ? `<button class="btn-sm" style="background:#2563eb;color:#fff;border:none;padding:9px 14px;" onclick="helpFromQueue('${c.id}')">🤝 Ajudar</button>`
+                      : `<button class="btn-sm btn-primary-sm" style="padding:9px 14px;" onclick="pullFromQueue('${c.id}')">✋ Puxar</button>`}
                 </div>
               `;
-            }).join("")}
+            }).join('')}
       `;
     }
 
-    function gestorViewWaitingChat(chatId) { selectedChatId = chatId; closeModal("modalQueue"); gestorTab = "chats"; renderApp(); setTimeout(() => focusComposer(true), 40); }
-
-    function pullFromQueue(chatId) {
-      const chat = chats.find(c => c.id === chatId);
-      if (!chat) return;
-      chat.agentId = loggedUser.id;
-      chat.helperId = null;
-      chat.sector = loggedUser.sector;
-      chat.status = "active";
-      chat.unreadCount = 0;
-      chat.messages.push({ from: "system", text: `✋ ${loggedUser.name} puxou o atendimento da Central de Espera.`, time: nowTime() });
-      selectedChatId = chat.id;
-      closeModal("modalQueue");
-      renderApp();
-      setTimeout(() => focusComposer(true), 40);
-    }
-
-    function helpFromQueue(chatId) {
-      const chat = chats.find(c => c.id === chatId);
-      if (!chat) return;
-      const owner = getUser(chat.agentId);
-      chat.helperId = loggedUser.id;
-      chat.status = "active";
-      chat.unreadCount = 0;
-      chat.messages.push({
-        from: "system",
-        text: `🤝 ${loggedUser.name} iniciou cobertura temporária para ${owner ? owner.name : "colega"} (volta às ${owner ? owner.returnTime : "?"}).`,
-        time: nowTime()
-      });
-      dailyHelpLogs.push({ agentId: loggedUser.id, clientName: chat.clientName, storeId: chat.storeId, time: nowTime() });
-      selectedChatId = chat.id;
-      closeModal("modalQueue");
-      renderApp();
-      setTimeout(() => focusComposer(true), 40);
-    }
-
-    function fastForwardWait() {
-      chats.forEach(c => {
-        if (c.status !== "archived" && (isWaitingInQueue(c) || isWaitingReply(c))) c.waitingSeconds += 120;
-      });
-      if (getVisibleOverdueChats().length > 0) playAlertBeep();
-      updateTopAlertsUI();
-      renderQueueModal();
-      renderChatList();
-    }
-
     function toggleMuteSound() {
-      systemSettings.soundMuted = !systemSettings.soundMuted;
-      if (!systemSettings.soundMuted) playAlertBeep();
+      soundMuted = !soundMuted;
+      if (!soundMuted) playAlertBeep();
       renderQueueModal();
     }
 
-    // ====== SIMULADOR DE CLIENTE NOVO ======
-    function openSimModal() {
-      const connectedChips = chips.filter(ch => ch.status === "conectado");
-      document.getElementById("simChipSelect").innerHTML = connectedChips.map(ch =>
-        `<option value="${ch.id}">${escapeHtml(ch.phone)} — ${escapeHtml(ch.role)}</option>`
-      ).join("");
-      updateSimStoreOptions();
-      openModal("modalSimIncoming");
+    async function gestorViewWaitingChat(chatId) {
+      closeModal('modalQueue');
+      gestorTab = 'chats';
+      await selectChat(chatId);
+      renderApp();
     }
 
-    function updateSimStoreOptions() {
-      const chipId = document.getElementById("simChipSelect").value;
-      const chip = chips.find(c => c.id === chipId);
-      const allowed = chip && chip.storeIds.length > 0
-        ? stores.filter(s => chip.storeIds.includes(s.id))
-        : stores.filter(s => s.active);
-      document.getElementById("simStoreSelect").innerHTML = allowed.map(s =>
-        `<option value="${s.id}">${escapeHtml(s.name)}</option>`
-      ).join("");
+    async function pullFromQueue(chatId) {
+      await sb.from('chats').update({
+        agent_id: loggedProfile.id,
+        helper_id: null,
+        sector: loggedProfile.sector,
+        status: 'active',
+        unread_count: 0
+      }).eq('id', chatId);
+
+      await sb.from('messages').insert({
+        chat_id: chatId, sender_type: 'system', delivery_status: 'sent',
+        body: `✋ ${loggedProfile.name} puxou o atendimento da Central de Espera.`
+      });
+
+      closeModal('modalQueue');
+      await loadAllData();
+      await selectChat(chatId);
+      renderApp();
     }
 
-    function runIncomingSimulation() {
-      const clockMode = document.getElementById("simClockMode").value;
-      const chipId = document.getElementById("simChipSelect").value;
-      const storeId = document.getElementById("simStoreSelect").value;
-      const clientName = document.getElementById("simClientName").value.trim() || "Cliente Novo";
-      const qText = document.getElementById("simQuestionText").value.trim();
-
-      const st = getStore(storeId);
-      const chip = chips.find(ch => ch.id === chipId);
-      const activeAgents = users.filter(u => u.role === "agent" && u.status === "online");
-      const lunchAgents = users.filter(u => u.role === "agent" && u.status === "lunch");
-
-      const newChat = {
-        id: Date.now(), clientName,
-        clientPhone: "(11) 9" + Math.floor(1000 + Math.random() * 8999) + "-" + Math.floor(1000 + Math.random() * 8999),
-        storeId, chipId, sector: "Aguardando", agentId: null, helperId: null,
-        status: "waiting", lastTime: nowTime(), waitingSeconds: 0, unreadCount: 1,
-        ignorePending: false, aiTyping: true, lastAwayNoticeAt: 0, isOutOfHoursAI: (clockMode === "closed"),
-        messages: [{ from: "client", text: qText, time: nowTime() }]
-      };
-
-      chats.unshift(newChat);
-      closeModal("modalSimIncoming");
-      updateTopAlertsUI();
-      if (loggedUser.role === "gestor" && gestorTab !== "chats") renderApp();
-      else renderChatList();
-
-      setTimeout(() => {
-        newChat.aiTyping = false;
-        if (clockMode === "closed") {
-          const nextOpen = getNextOpeningText();
-          newChat.lastAwayNoticeAt = Date.now();
-          newChat.messages.push({
-            from: "ia", senderName: `🤖 IA Plantão (${st.name})`,
-            text:
-              `Olá ${getGreeting()}! No momento estamos fora do horário de atendimento da *${st.name}* (retornamos *${nextOpen}*). Deixe seu recado ou dúvida que retornamos bem rapidinho quando voltarmos!\n\n` +
-              `Estou preparada aqui para te auxiliar em muitas dúvidas frequentes. Digite o *número* da opção ou escreva o que precisa:\n` +
-              `1️⃣ Nosso catálogo de modelos e valores\n` +
-              `2️⃣ Garantia da entrega (dias e horários)\n` +
-              `3️⃣ Saber status do seu pedido\n` +
-              `4️⃣ Previsão de entrega do seu pedido\n` +
-              `5️⃣ Nosso horário de atendimento`,
-            time: nowTime()
-          });
-        } else if (activeAgents.length > 0) {
-          const welcome = (chip ? chip.welcomeMsg : `Oi {saudacao}, somos da ${st.name}!`).replace("{saudacao}", getGreeting());
-          newChat.messages.push({ from: "ia", senderName: `Recepção (${chip ? chip.phone : st.name})`, text: welcome, time: nowTime() });
-        } else if (lunchAgents.length > 0) {
-          const earliest = getEarliestLunchReturn();
-          newChat.lastAwayNoticeAt = Date.now();
-          newChat.messages.push({
-            from: "ia", senderName: `🤖 IA Almoço (${st.name})`,
-            text: `Olá ${getGreeting()}! Todos os nossos atendentes nesse momento estão em horário de almoço/pausa, com previsão de volta a partir das *${earliest}*.\n\nDeixe aqui sua dúvida ou informação que, quando o atendente voltar, vai te responder bem rapidinho! 😊`,
-            time: nowTime()
-          });
-        } else {
-          newChat.messages.push({
-            from: "ia", senderName: `🤖 IA (${st.name})`,
-            text: `Olá ${getGreeting()}! No momento não há atendentes disponíveis. Deixe sua mensagem que retornaremos em breve!`,
-            time: nowTime()
-          });
-        }
-        updateTopAlertsUI();
-        if (document.getElementById("modalQueue").classList.contains("open")) renderQueueModal();
-        if (selectedChatId === newChat.id) renderActiveChat();
-        renderChatList();
-      }, systemSettings.aiDelayMs);
-    }
-
-    function simulateClientReplyInChat(chatId) {
+    async function helpFromQueue(chatId) {
       const chat = chats.find(c => c.id === chatId);
-      const sample = chat.isOutOfHoursAI ? "1" : "Oi, consegue confirmar para mim?";
-      const txt = prompt(
-        chat.isOutOfHoursAI
-          ? "Digite a mensagem do cliente (ex: 1, 2, 3, 4 ou 5 para testar o Menu da IA):"
-          : "Digite a mensagem simulada do cliente:",
-        sample
-      );
-      if (!txt) { focusComposer(true); return; }
+      const owner = getProfile(chat?.agent_id);
+      const cli = getClient(chat?.client_phone);
 
-      chat.ignorePending = false;
-      chat.waitingSeconds = 0;
-      chat.lastTime = nowTime();
-      if (selectedChatId !== chatId || loggedUser.role === "gestor") chat.unreadCount += 1;
+      await sb.from('chats').update({
+        helper_id: loggedProfile.id,
+        status: 'active',
+        unread_count: 0
+      }).eq('id', chatId);
 
-      const owner = getUser(chat.agentId);
-      const isHelpMsg = Boolean(chat.helperId) || (owner && owner.status === "lunch");
-      chat.messages.push({ from: "client", text: txt, time: nowTime(), isHelpMsg });
+      await sb.from('daily_help_logs').insert({
+        helper_id: loggedProfile.id,
+        owner_id: chat?.agent_id || null,
+        chat_id: chatId,
+        client_name: cli.name,
+        store_id: chat?.store_id
+      });
 
-      const st = getStore(chat.storeId);
-      const activeAgents = users.filter(u => u.role === "agent" && u.status === "online");
+      await sb.from('messages').insert({
+        chat_id: chatId, sender_type: 'system', delivery_status: 'sent',
+        body: `🤝 ${loggedProfile.name} iniciou cobertura temporária para ${owner ? owner.name : 'colega'} (volta às ${owner?.return_time || '?'}).`
+      });
 
-      if (owner && owner.status === "lunch" && activeAgents.length > 0 && !chat.helperId) {
-        chat.status = "waiting_help";
-        chat.messages.push({ from: "system", text: `🍽️ ${owner.name} está em almoço/pausa. Pedido de ajuda enviado para a Central de Espera!`, time: nowTime() });
-        updateTopAlertsUI(); renderChatList(); renderActiveChat();
-        return;
-      }
-
-      if (chat.isOutOfHoursAI) {
-        const clean = txt.trim().toLowerCase();
-        const isMenuPick = ["1","2","3","4","5"].includes(clean) || clean.includes("catalogo") || clean.includes("pedido") || clean.includes("entrega") || clean.includes("horario");
-        const canRepeatNotice = (Date.now() - (chat.lastAwayNoticeAt || 0)) >= systemSettings.awayCooldownMs;
-
-        if (isMenuPick || canRepeatNotice) {
-          chat.aiTyping = true;
-          renderChatList(); renderActiveChat();
-          setTimeout(() => {
-            chat.aiTyping = false;
-            let reply = "";
-            if (clean === "1" || clean.includes("catalogo")) {
-              reply = `Aqui está o nosso catálogo oficial de modelos e valores da *${st.name}*:\n${st.catalogUrl || "Consulte com nossa equipe."} 🎁`;
-            } else if (clean === "2" || clean.includes("garantia")) {
-              reply = `Sobre nossa garantia de entrega:\n${st.deliveryGuarantee} 🚚✅`;
-            } else if (clean === "3" || clean === "4" || clean.includes("pedido") || clean.includes("status")) {
-              reply = `${st.trackingInfo} 📦`;
-            } else if (clean === "5" || clean.includes("horario")) {
-              reply = `Nosso horário de atendimento na *${st.name}*:\n${st.hoursText} 🕒`;
-            } else {
-              chat.lastAwayNoticeAt = Date.now();
-              reply = `Já anotei sua mensagem! Retornamos *${getNextOpeningText()}*. Se quiser adiantar, pode digitar um número de *1 a 5* do menu acima! 😊`;
-            }
-            chat.messages.push({ from: "ia", senderName: `🤖 IA Plantão (${st.name})`, text: reply, time: nowTime() });
-            chat.waitingSeconds = 0;
-            updateTopAlertsUI(); renderChatList();
-            if (selectedChatId === chat.id) renderActiveChat();
-          }, systemSettings.aiDelayMs);
-          return;
-        }
-      }
-
-      if (activeAgents.length === 0 && users.some(u => u.role === "agent" && u.status === "lunch")) {
-        const canSend = (Date.now() - (chat.lastAwayNoticeAt || 0)) >= systemSettings.awayCooldownMs;
-        if (canSend) {
-          chat.aiTyping = true;
-          renderChatList(); renderActiveChat();
-          setTimeout(() => {
-            chat.aiTyping = false;
-            chat.lastAwayNoticeAt = Date.now();
-            chat.messages.push({
-              from: "ia", senderName: `🤖 IA Almoço (${st.name})`,
-              text: `Todos os nossos atendentes estão em horário de almoço/pausa (retorno a partir das *${getEarliestLunchReturn()}*). Deixe sua dúvida que já já respondemos!`,
-              time: nowTime()
-            });
-            renderChatList();
-            if (selectedChatId === chat.id) renderActiveChat();
-          }, systemSettings.aiDelayMs);
-          return;
-        }
-      }
-
-      updateTopAlertsUI(); renderChatList(); renderActiveChat();
+      closeModal('modalQueue');
+      await loadAllData();
+      await selectChat(chatId);
+      renderApp();
     }
 
     // ====== PAINEL DO GESTOR ======
     function renderGestorDashboard() {
-      const agentsOnly = users.filter(u => u.role === "agent");
-      const onlineCount = agentsOnly.filter(a => a.status === "online").length;
-      const lunchCount = agentsOnly.filter(a => a.status === "lunch").length;
+      const agentsOnly = profiles.filter(u => u.role === 'agent');
+      const onlineCount = agentsOnly.filter(a => a.status === 'online').length;
+      const lunchCount = agentsOnly.filter(a => a.status === 'lunch').length;
       const waitingQueue = getWaitingChats();
       const overdueAll = getVisibleOverdueChats();
 
-      document.getElementById("gestorView").innerHTML = `
+      document.getElementById('gestorView').innerHTML = `
         <div class="stats-grid">
           <div class="stat-card">
             <span class="label">Atendentes Ativos / Almoço</span>
             <strong class="num">${onlineCount} 🟢 <small style="font-size:15px;color:#d97706;">(${lunchCount} almoço)</small></strong>
           </div>
-          <div class="stat-card ${waitingQueue.length > 0 ? "alert" : ""}">
+          <div class="stat-card ${waitingQueue.length > 0 ? 'alert' : ''}">
             <span class="label">Na Central de Espera</span>
             <strong class="num">${waitingQueue.length}</strong>
           </div>
-          <div class="stat-card ${overdueAll.length > 0 ? "alert" : ""}">
+          <div class="stat-card ${overdueAll.length > 0 ? 'alert' : ''}">
             <span class="label">Atrasadas Sem Resposta</span>
             <strong class="num">${overdueAll.length}</strong>
           </div>
           <div class="stat-card">
             <span class="label">Tempo Alerta / Feriado</span>
             <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">
-              <input type="number" min="1" max="60" value="${systemSettings.queueAlertMinutes}" onchange="systemSettings.queueAlertMinutes=Number(this.value)||5; updateTopAlertsUI();" style="width:55px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-weight:700;" /> min
+              <input type="number" min="1" max="60" value="${systemSettings.queue_alert_minutes}" onchange="updateSetting('queue_alert_minutes', Number(this.value)||5)" style="width:55px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-weight:700;" /> min
               <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;cursor:pointer;">
-                <input type="checkbox" ${systemSettings.isHolidayToday ? "checked" : ""} onchange="systemSettings.isHolidayToday=this.checked" /> Feriado Hoje
+                <input type="checkbox" ${systemSettings.is_holiday_today ? 'checked' : ''} onchange="updateSetting('is_holiday_today', this.checked)" /> Feriado Hoje
               </label>
             </div>
           </div>
         </div>
 
         <div class="section-card">
-          <div class="section-header">
-            <h2>👥 Equipe & Horário Automático Offline</h2>
-            <button class="btn-sm" onclick="simulateAllLunch()">🍽️ Simular Todos no Almoço</button>
-          </div>
+          <div class="section-header"><h2>👥 Equipe & Horário Automático Offline</h2></div>
           <table>
             <thead>
               <tr><th>Atendente</th><th>Setor</th><th>Status Atual</th><th>Volta Almoço</th><th>Offline Auto às</th><th>Atendendo</th><th>Ação</th></tr>
@@ -1515,20 +1363,20 @@
                   <td><strong>${escapeHtml(a.name)}</strong></td>
                   <td>${escapeHtml(a.sector)}</td>
                   <td>
-                    <span class="pill ${a.status === "online" ? "pill-green" : a.status === "lunch" ? "pill-amber" : "pill-gray"}">
-                      ${a.status === "online" ? "🟢 Atendendo" : a.status === "lunch" ? "🍽️ Almoço" : "⚪ Offline"}
+                    <span class="pill ${a.status === 'online' ? 'pill-green' : a.status === 'lunch' ? 'pill-amber' : 'pill-gray'}">
+                      ${a.status === 'online' ? '🟢 Atendendo' : a.status === 'lunch' ? '🍽️ Almoço' : '⚪ Offline'}
                     </span>
                   </td>
-                  <td>${a.status === "lunch" ? escapeHtml(a.returnTime || "13:30") : "—"}</td>
-                  <td><input type="time" value="${a.autoOfflineTime}" onchange="getUser(${a.id}).autoOfflineTime=this.value" style="padding:3px 6px;border:1px solid var(--border);border-radius:5px;" /></td>
-                  <td>${chats.filter(c => c.agentId === a.id && c.status === "active").length}</td>
+                  <td>${a.status === 'lunch' ? escapeHtml(a.return_time || '13:30') : '—'}</td>
+                  <td><input type="time" value="${a.auto_offline_time || '18:00'}" onchange="gestorUpdateProfile('${a.id}', { auto_offline_time: this.value })" style="padding:3px 6px;border:1px solid var(--border);border-radius:5px;" /></td>
+                  <td>${chats.filter(c => c.agent_id === a.id && c.status === 'active').length}</td>
                   <td style="display:flex;gap:5px;">
-                    <button class="btn-sm" onclick="getUser(${a.id}).status='online';renderGestorDashboard();">Online</button>
-                    <button class="btn-sm" onclick="getUser(${a.id}).status='lunch'; getUser(${a.id}).returnTime=getUser(${a.id}).returnTime||'13:30'; renderGestorDashboard();">Almoço</button>
-                    <button class="btn-sm" onclick="getUser(${a.id}).status='offline';renderGestorDashboard();">Offline</button>
+                    <button class="btn-sm" onclick="gestorUpdateProfile('${a.id}', { status: 'online' })">Online</button>
+                    <button class="btn-sm" onclick="gestorUpdateProfile('${a.id}', { status: 'lunch', return_time: '${a.return_time || '13:30'}' })">Almoço</button>
+                    <button class="btn-sm" onclick="gestorUpdateProfile('${a.id}', { status: 'offline' })">Offline</button>
                   </td>
                 </tr>
-              `).join("")}
+              `).join('')}
             </tbody>
           </table>
         </div>
@@ -1537,33 +1385,30 @@
           <div class="section-header"><h2>🏪 Lojas, Links Oficiais & Horários (Até 4 Lojas)</h2></div>
           <div class="stores-grid">
             ${stores.map(s => {
-              const storeChips = chips.filter(c => c.storeIds.includes(s.id) && c.inUse && c.status === "conectado");
+              const storeChips = chips.filter(c => (c.store_ids || []).includes(s.id) && c.in_use && c.status === 'conectado');
               return `
-                <div class="store-box ${s.active ? "" : "inactive"}">
+                <div class="store-box ${s.active ? '' : 'inactive'}">
                   <div style="display:flex;justify-content:space-between;align-items:center;">
                     <span class="tag" style="background:${s.bg};color:${s.color};font-size:12px;">${escapeHtml(s.name)}</span>
-                    <span class="pill ${s.active ? "pill-green" : "pill-gray"}">${s.active ? "Ativa" : "Inativa"}</span>
+                    <span class="pill ${s.active ? 'pill-green' : 'pill-gray'}">${s.active ? 'Ativa' : 'Inativa'}</span>
                   </div>
-                  <div style="font-size:11.5px;color:#475569;"><strong>Chips ativos:</strong> ${storeChips.length > 0 ? storeChips.map(c => escapeHtml(c.phone)).join(", ") : "Nenhum"}</div>
-                  <div style="font-size:11.5px;color:#475569;word-break:break-all;"><strong>Catálogo:</strong> ${escapeHtml(s.catalogUrl || "Não configurado")}</div>
-                  <div style="font-size:11.5px;color:#475569;"><strong>Horários:</strong> ${escapeHtml(s.hoursText)}</div>
+                  <div style="font-size:11.5px;color:#475569;"><strong>Chips conectados:</strong> ${storeChips.length > 0 ? storeChips.map(c => escapeHtml(c.phone)).join(', ') : 'Nenhum conectado'}</div>
+                  <div style="font-size:11.5px;color:#475569;word-break:break-all;"><strong>Catálogo:</strong> ${escapeHtml(s.catalog_url || 'Não configurado')}</div>
+                  <div style="font-size:11.5px;color:#475569;"><strong>Horários:</strong> ${escapeHtml(s.hours_text)}</div>
                   <div style="display:flex;gap:6px;">
                     <button class="btn-sm" onclick="openEditStore('${s.id}')">⚙️ Editar Loja / Links</button>
-                    <button class="btn-sm" onclick="getStore('${s.id}').active=!getStore('${s.id}').active;renderGestorDashboard();">${s.active ? "Desativar" : "Ativar"}</button>
+                    <button class="btn-sm" onclick="gestorToggleStore('${s.id}', ${!s.active})">${s.active ? 'Desativar' : 'Ativar'}</button>
                   </div>
                 </div>
               `;
-            }).join("")}
+            }).join('')}
           </div>
         </div>
 
         <div class="section-card">
           <div class="section-header">
             <h2>📱 Chips WhatsApp & Vinculação Livre</h2>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button class="btn-sm" onclick="testWatchdogPing()">🧪 Testar Envio p/ Gestor</button>
-              <button class="btn-sm btn-primary-sm" onclick="addNewChip()">+ Conectar Novo Chip</button>
-            </div>
+            <button class="btn-sm btn-primary-sm" onclick="addNewChipSlot()">+ Novo Slot de Chip</button>
           </div>
           <table>
             <thead><tr><th>Chip / Número</th><th>Empresas que atende</th><th>Recepção Automática</th><th>Status</th><th>Ações</th></tr></thead>
@@ -1572,66 +1417,166 @@
                 <tr>
                   <td>
                     <strong>${escapeHtml(ch.phone)}</strong><br/>
-                    <small style="color:#64748b;">${escapeHtml(ch.role)}</small><br/>
-                    ${ch.inUse && ch.status === "conectado" ? `<span class='pill pill-green' style="margin-top:4px;">⭐ Em Uso</span>` : `<span class='pill pill-gray' style="margin-top:4px;">Standby</span>`}
+                    <small style="color:#64748b;">${escapeHtml(ch.instance_name)} • ${escapeHtml(ch.role_label)}</small><br/>
+                    ${ch.in_use ? `<span class='pill pill-green' style="margin-top:4px;">⭐ Em Uso</span>` : `<span class='pill pill-gray' style="margin-top:4px;">Standby</span>`}
                   </td>
                   <td>
                     <div class="chip-stores-checks">
                       ${stores.map(s => `
                         <label class="chip-store-chk">
-                          <input type="checkbox" ${ch.storeIds.includes(s.id) ? "checked" : ""} onchange="toggleChipStore('${ch.id}', '${s.id}', this.checked)" />
-                          <span class="tag" style="background:${s.bg};color:${s.color};">${escapeHtml(s.name.split("—")[0].trim())}</span>
+                          <input type="checkbox" ${(ch.store_ids || []).includes(s.id) ? 'checked' : ''} onchange="toggleChipStore('${ch.id}', '${s.id}', this.checked)" />
+                          <span class="tag" style="background:${s.bg};color:${s.color};">${escapeHtml(s.name.split('—')[0].trim())}</span>
                         </label>
-                      `).join("")}
+                      `).join('')}
                     </div>
                   </td>
                   <td style="max-width:230px;">
-                    <div style="font-size:11.5px;color:#334155;">"${escapeHtml(ch.welcomeMsg.slice(0, 65))}..."</div>
+                    <div style="font-size:11.5px;color:#334155;">"${escapeHtml((ch.welcome_msg || '').slice(0, 65))}..."</div>
                     <button class="btn-sm" style="margin-top:4px;font-size:11px;padding:2px 7px;" onclick="openEditChipWelcome('${ch.id}')">✏️ Editar Recepção</button>
                   </td>
-                  <td><span class="pill ${ch.status === "conectado" ? "pill-green" : "pill-red"}">${ch.status === "conectado" ? "🟢 Conectado" : "🔴 Caiu"}</span></td>
-                  <td style="display:flex;gap:5px;flex-wrap:wrap;">
-                    ${ch.status === "conectado"
-                      ? `<button class="btn-sm ${ch.inUse ? "" : "btn-primary-sm"}" onclick="toggleChipInUse('${ch.id}')">${ch.inUse ? "Pausar" : "Ativar"}</button>
-                         <button class="btn-sm btn-danger-sm" onclick="chBan('${ch.id}')">Simular Queda</button>`
-                      : `<button class="btn-sm" onclick="chQR('${ch.id}')">📷 Novo QR</button>`}
+                  <td>
+                    <span class="pill ${ch.status === 'conectado' ? 'pill-green' : ch.status === 'banido' ? 'pill-red' : 'pill-gray'}">
+                      ${ch.status === 'conectado' ? '🟢 Conectado' : ch.status === 'banido' ? '🔴 Banido/Saiu' : '⚪ Aguardando QR'}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="btn-sm ${ch.in_use ? '' : 'btn-primary-sm'}" onclick="toggleChipInUse('${ch.id}', ${!ch.in_use})">${ch.in_use ? 'Pausar' : 'Ativar'}</button>
                   </td>
                 </tr>
-              `).join("")}
+              `).join('')}
             </tbody>
           </table>
         </div>
       `;
     }
 
-    // ====== RELATÓRIO COMPLETO DO DIA ======
-    function renderGestorReport() {
-      const agentsOnly = users.filter(u => u.role === "agent");
-      const totalToday = chats.length;
-      const finishedToday = chats.filter(c => c.status === "archived").length;
-      const activeToday = chats.filter(c => c.status === "active").length;
-      const waitingToday = chats.filter(isWaitingInQueue).length;
+    async function updateSetting(field, val) {
+      systemSettings[field] = val;
+      await sb.from('system_settings').update({ [field]: val, updated_at: new Date().toISOString() }).eq('id', 1);
+      updateTopAlertsUI();
+    }
 
-      document.getElementById("gestorView").innerHTML = `
+    async function gestorUpdateProfile(id, patch) {
+      await sb.from('profiles').update(patch).eq('id', id);
+      await loadAllData();
+      renderGestorDashboard();
+    }
+
+    async function gestorToggleStore(id, active) {
+      await sb.from('stores').update({ active }).eq('id', id);
+      await loadAllData();
+      renderGestorDashboard();
+    }
+
+    function openEditStore(storeId) {
+      const st = getStore(storeId);
+      document.getElementById('modalEditTitle').textContent = '🏪 Configurar Loja & Links da IA';
+      document.getElementById('editStoreBody').innerHTML = `
+        <div class="field"><label>Nome da Empresa / Loja</label><input type="text" id="editStoreName" value="${escapeHtml(st.name)}" /></div>
+        <div class="field"><label>Link do Catálogo (Opção 1 do Menu + Emergência)</label><input type="text" id="editStoreCat" value="${escapeHtml(st.catalog_url)}" /></div>
+        <div class="field"><label>Resposta Status/Entrega do Pedido (Opções 3 e 4)</label><textarea id="editStoreTrack" rows="2">${escapeHtml(st.tracking_info)}</textarea></div>
+        <div class="field"><label>Garantia da Entrega (Opção 2)</label><textarea id="editStoreGuar" rows="2">${escapeHtml(st.delivery_guarantee)}</textarea></div>
+        <div class="field"><label>Texto dos Horários (Opção 5)</label><input type="text" id="editStoreHours" value="${escapeHtml(st.hours_text)}" /></div>
+        <button class="btn-send" onclick="saveStoreEdit('${st.id}')">Salvar Dados da Loja</button>
+      `;
+      openModal('modalEditStore');
+    }
+
+    async function saveStoreEdit(storeId) {
+      await sb.from('stores').update({
+        name: document.getElementById('editStoreName').value.trim(),
+        catalog_url: document.getElementById('editStoreCat').value.trim(),
+        tracking_info: document.getElementById('editStoreTrack').value.trim(),
+        delivery_guarantee: document.getElementById('editStoreGuar').value.trim(),
+        hours_text: document.getElementById('editStoreHours').value.trim()
+      }).eq('id', storeId);
+      closeModal('modalEditStore');
+      await loadAllData();
+      renderGestorDashboard();
+    }
+
+    function openEditChipWelcome(chipId) {
+      const ch = chips.find(c => c.id === chipId);
+      document.getElementById('modalEditTitle').textContent = `📱 Recepção do Chip ${ch.instance_name}`;
+      document.getElementById('editStoreBody').innerHTML = `
+        <div class="field"><label>Rótulo (ex: Principal Mundo Carol):</label><input type="text" id="editChipRole" value="${escapeHtml(ch.role_label)}" /></div>
+        <div class="field"><label>Mensagem (use {saudacao}):</label><textarea id="editChipMsg" rows="4">${escapeHtml(ch.welcome_msg)}</textarea></div>
+        <button class="btn-send" onclick="saveChipWelcome('${ch.id}')">Salvar</button>
+      `;
+      openModal('modalEditStore');
+    }
+
+    async function saveChipWelcome(chipId) {
+      await sb.from('whatsapp_chips').update({
+        role_label: document.getElementById('editChipRole').value.trim(),
+        welcome_msg: document.getElementById('editChipMsg').value.trim()
+      }).eq('id', chipId);
+      closeModal('modalEditStore');
+      await loadAllData();
+      renderGestorDashboard();
+    }
+
+    async function toggleChipStore(chipId, storeId, checked) {
+      const ch = chips.find(c => c.id === chipId);
+      let arr = [...(ch.store_ids || [])];
+      if (checked && !arr.includes(storeId)) arr.push(storeId);
+      if (!checked) arr = arr.filter(id => id !== storeId);
+      await sb.from('whatsapp_chips').update({ store_ids: arr }).eq('id', chipId);
+      ch.store_ids = arr;
+      renderGestorDashboard();
+    }
+
+    async function toggleChipInUse(chipId, inUse) {
+      await sb.from('whatsapp_chips').update({ in_use: inUse }).eq('id', chipId);
+      await loadAllData();
+      renderGestorDashboard();
+    }
+
+    async function addNewChipSlot() {
+      const nextNum = chips.length + 1;
+      const inst = `chip${nextNum}`;
+      await sb.from('whatsapp_chips').insert({
+        instance_name: inst,
+        phone: `Aguardando QR ${nextNum}`,
+        role_label: `Novo Chip ${nextNum}`,
+        status: 'desconectado',
+        in_use: false,
+        store_ids: ['loja1']
+      });
+      await loadAllData();
+      renderGestorDashboard();
+      alert(`Slot "${inst}" criado! Para parear, rode no carteiro: node carteiro.js ${inst}`);
+    }
+
+    // ====== RELATÓRIO DO DIA (GESTOR) ======
+    function renderGestorReport() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayChats = chats.filter(c => (c.last_message_at || c.created_at || '').slice(0, 10) === todayKey || c.status !== 'archived');
+      const agentsOnly = profiles.filter(u => u.role === 'agent');
+      const finishedToday = todayChats.filter(c => c.status === 'archived').length;
+      const activeToday = todayChats.filter(c => c.status === 'active').length;
+      const waitingToday = todayChats.filter(isWaitingInQueue).length;
+
+      document.getElementById('gestorView').innerHTML = `
         <div class="stats-grid">
-          <div class="stat-card"><span class="label">Total Atendimentos Hoje</span><strong class="num">${totalToday}</strong></div>
+          <div class="stat-card"><span class="label">Atendimentos Hoje / Abertos</span><strong class="num">${todayChats.length}</strong></div>
           <div class="stat-card"><span class="label">Em Andamento</span><strong class="num">${activeToday}</strong></div>
           <div class="stat-card"><span class="label">Finalizados Hoje</span><strong class="num" style="color:var(--success);">${finishedToday}</strong></div>
           <div class="stat-card"><span class="label">Ainda na Espera</span><strong class="num" style="color:var(--danger);">${waitingToday}</strong></div>
         </div>
 
         <div class="section-card">
-          <div class="section-header"><h2>🏆 Produtividade por Vendedor (Clientes Atendidos no Dia)</h2></div>
+          <div class="section-header"><h2>🏆 Produtividade por Vendedor (Hoje)</h2></div>
           <table>
             <thead>
-              <tr><th>Vendedor / Atendente</th><th>Setor</th><th>Total Clientes Atendidos</th><th>Em Andamento</th><th>Finalizados</th><th>Ajudas no Almoço 🤝</th><th>Ação</th></tr>
+              <tr><th>Vendedor</th><th>Setor</th><th>Total Atendidos</th><th>Em Andamento</th><th>Finalizados</th><th>Ajudas Almoço 🤝</th><th>Ação</th></tr>
             </thead>
             <tbody>
               ${agentsOnly.map(a => {
-                const myChats = chats.filter(c => c.agentId === a.id);
-                const activeC = myChats.filter(c => c.status === "active").length;
-                const closedC = myChats.filter(c => c.status === "archived").length;
-                const helpsC = dailyHelpLogs.filter(h => h.agentId === a.id).length;
+                const myChats = todayChats.filter(c => c.agent_id === a.id);
+                const activeC = myChats.filter(c => c.status === 'active').length;
+                const closedC = myChats.filter(c => c.status === 'archived').length;
+                const helpsC = dailyHelpLogs.filter(h => h.helper_id === a.id).length;
                 return `
                   <tr>
                     <td><strong>${escapeHtml(a.name)}</strong></td>
@@ -1640,166 +1585,88 @@
                     <td>${activeC}</td>
                     <td><span class="pill pill-green">${closedC}</span></td>
                     <td><span class="pill pill-blue">${helpsC} cobertura(s)</span></td>
-                    <td><button class="btn-sm" onclick="gestorFilterAgentChats(${a.id})">💬 Ver Bate-papos</button></td>
+                    <td><button class="btn-sm" onclick="gestorFilterAgentChats('${a.id}')">💬 Ver Bate-papos</button></td>
                   </tr>
                 `;
-              }).join("")}
+              }).join('')}
             </tbody>
           </table>
         </div>
 
         <div class="section-card">
-          <div class="section-header"><h2>📋 Relatório Completo de Cada Atendimento do Dia</h2></div>
+          <div class="section-header"><h2>📋 Relatório Completo de Cada Atendimento</h2></div>
           <table>
             <thead>
               <tr><th>Última Interação</th><th>Cliente</th><th>Empresa / Chip</th><th>Vendedor</th><th>Msgs</th><th>Status</th><th>Auditoria</th></tr>
             </thead>
             <tbody>
-              ${chats.map(c => {
-                const st = getStore(c.storeId);
-                const ag = getUser(c.agentId);
-                const hp = getUser(c.helperId);
-                const chip = chips.find(ch => ch.id === c.chipId);
+              ${todayChats.map(c => {
+                const st = getStore(c.store_id);
+                const cli = getClient(c.client_phone);
+                const ag = getProfile(c.agent_id);
+                const hp = getProfile(c.helper_id);
+                const chip = chips.find(ch => ch.id === c.chip_id);
                 return `
                   <tr>
-                    <td><strong>${c.lastTime || "—"}</strong></td>
-                    <td><strong>${escapeHtml(c.clientName)}</strong><br><small style="color:#64748b;">${escapeHtml(c.clientPhone)}</small></td>
+                    <td><strong>${formatTimeHM(c.last_message_at)}</strong></td>
+                    <td><strong>${escapeHtml(cli.name)}</strong><br><small style="color:#64748b;">${escapeHtml(formatPhoneDisplay(c.client_phone))}</small></td>
                     <td>
                       <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name)}</span><br/>
-                      <small style="color:#64748b;">${chip ? escapeHtml(chip.phone) : "—"}</small>
+                      <small style="color:#64748b;">${chip ? escapeHtml(chip.phone) : '—'}</small>
                     </td>
-                    <td>${ag ? escapeHtml(ag.name) : "—"}${hp ? `<br><span class="pill pill-blue">🤝 Ajuda: ${escapeHtml(hp.name)}</span>` : ""}</td>
-                    <td>${c.messages.length}</td>
+                    <td>${ag ? escapeHtml(ag.name) : '—'}${hp ? `<br><span class="pill pill-blue">🤝 Ajuda: ${escapeHtml(hp.name)}</span>` : ''}</td>
+                    <td>${(c.msgs || []).length}</td>
                     <td>
-                      ${c.status === "archived"
+                      ${c.status === 'archived'
                         ? `<span class="pill pill-green">✓ Finalizado</span>`
-                        : c.status === "active"
+                        : c.status === 'active'
                           ? `<span class="pill pill-blue">💬 Em Andamento</span>`
                           : `<span class="pill pill-red">🔔 Na Espera</span>`}
                     </td>
-                    <td><button class="btn-sm" onclick="gestorViewWaitingChat(${c.id})">👁️ Ver Bate-papo</button></td>
+                    <td><button class="btn-sm" onclick="gestorViewWaitingChat('${c.id}')">👁️ Ver Bate-papo</button></td>
                   </tr>
                 `;
-              }).join("")}
+              }).join('')}
             </tbody>
           </table>
         </div>
       `;
     }
 
-    function gestorFilterAgentChats(agentId) {
-      gestorAgentFilter = String(agentId);
-      gestorTab = "chats";
-      const first = chats.find(c => c.agentId === agentId);
-      selectedChatId = first ? first.id : null;
+    async function gestorFilterAgentChats(agentId) {
+      gestorAgentFilter = agentId;
+      gestorTab = 'chats';
+      const first = chats.find(c => c.agent_id === agentId);
+      if (first) await selectChat(first.id);
       renderApp();
-    }
-
-    function simulateAllLunch() {
-      users.forEach(u => {
-        if (u.role === "agent") { u.status = "lunch"; if (!u.returnTime) u.returnTime = "13:30"; }
-      });
-      alert("Todos os atendentes foram colocados em Almoço/Pausa! Clique em '📲 Simular' no topo para testar a IA avisando a volta a partir de 13:30.");
-      renderGestorDashboard();
-    }
-
-    function testWatchdogPing() {
-      const activeChips = chips.filter(c => c.status === "conectado" && c.inUse);
-      const banned = chips.filter(c => c.status === "banido");
-      alert(
-        `🧪 Teste de Saúde dos WhatsApps:\n\n` +
-        `• Chips ativos respondendo: ${activeChips.length}\n` +
-        `• Chips caídos: ${banned.length}\n` +
-        (banned.length > 0 ? `🚨 ALERTA enviado p/ ${systemSettings.watchdogPhone}!` : `✅ Tudo operando normalmente às ${nowTime()}!`)
-      );
-    }
-
-    function openEditStore(storeId) {
-      const st = getStore(storeId);
-      document.getElementById("modalEditTitle").textContent = "🏪 Configurar Loja & Links da IA";
-      document.getElementById("editStoreBody").innerHTML = `
-        <div class="field"><label>Nome da Empresa / Loja</label><input type="text" id="editStoreName" value="${escapeHtml(st.name)}" /></div>
-        <div class="field"><label>Link do Catálogo (Opção 1 do Menu + Emergência)</label><input type="text" id="editStoreCat" value="${escapeHtml(st.catalogUrl)}" /></div>
-        <div class="field"><label>Resposta Status/Entrega do Pedido (Opções 3 e 4)</label><textarea id="editStoreTrack" rows="2">${escapeHtml(st.trackingInfo)}</textarea></div>
-        <div class="field"><label>Garantia da Entrega (Opção 2)</label><textarea id="editStoreGuar" rows="2">${escapeHtml(st.deliveryGuarantee)}</textarea></div>
-        <div class="field"><label>Texto dos Horários (Opção 5)</label><input type="text" id="editStoreHours" value="${escapeHtml(st.hoursText)}" /></div>
-        <button class="btn-send" onclick="saveStoreEdit('${st.id}')">Salvar Dados da Loja</button>
-      `;
-      openModal("modalEditStore");
-    }
-
-    function saveStoreEdit(storeId) {
-      const st = getStore(storeId);
-      st.name = document.getElementById("editStoreName").value.trim() || st.name;
-      st.catalogUrl = document.getElementById("editStoreCat").value.trim();
-      st.trackingInfo = document.getElementById("editStoreTrack").value.trim();
-      st.deliveryGuarantee = document.getElementById("editStoreGuar").value.trim();
-      st.hoursText = document.getElementById("editStoreHours").value.trim();
-      closeModal("modalEditStore");
-      renderGestorDashboard();
-    }
-
-    function openEditChipWelcome(chipId) {
-      const ch = chips.find(c => c.id === chipId);
-      document.getElementById("modalEditTitle").textContent = `📱 Recepção do Chip ${ch.phone}`;
-      document.getElementById("editStoreBody").innerHTML = `
-        <div class="field"><label>Mensagem (use {saudacao}):</label><textarea id="editChipMsg" rows="4">${escapeHtml(ch.welcomeMsg)}</textarea></div>
-        <button class="btn-send" onclick="saveChipWelcome('${ch.id}')">Salvar Recepção</button>
-      `;
-      openModal("modalEditStore");
-    }
-
-    function saveChipWelcome(chipId) {
-      chips.find(c => c.id === chipId).welcomeMsg = document.getElementById("editChipMsg").value.trim();
-      closeModal("modalEditStore");
-      renderGestorDashboard();
-    }
-
-    function toggleChipStore(chipId, storeId, checked) {
-      const ch = chips.find(c => c.id === chipId);
-      if (checked && !ch.storeIds.includes(storeId)) ch.storeIds.push(storeId);
-      if (!checked) ch.storeIds = ch.storeIds.filter(id => id !== storeId);
-      renderGestorDashboard();
-    }
-    function toggleChipInUse(chipId) { const ch = chips.find(c => c.id === chipId); ch.inUse = !ch.inUse; renderGestorDashboard(); }
-    function chBan(id) { const ch = chips.find(c => c.id === id); ch.status = "banido"; ch.inUse = false; playAlertBeep(); renderGestorDashboard(); alert(`🚨 ALERTA: Chip ${ch.phone} desconectou!`); }
-    function chQR(id) {
-      const phone = prompt("Simulação QR Code — Novo número:", "(11) 95555-0000");
-      if (phone) { const ch = chips.find(c => c.id === id); ch.phone = phone; ch.status = "conectado"; renderGestorDashboard(); }
-    }
-    function addNewChip() {
-      const phone = prompt("Número do novo chip:", "(11) 94444-3333");
-      if (!phone) return;
-      chips.push({ id: "c" + Date.now(), phone, storeIds: ["loja1"], role: "Novo Chip", status: "conectado", inUse: true, welcomeMsg: "Oi {saudacao}, somos da Mundo Carol Cestas e Presentes! Me diga seu nome!" });
-      renderGestorDashboard();
     }
 
     // ====== INTERFACE DE CHAT ======
     function renderChatInterface() {
       const activeStores = stores.filter(s => s.active);
-      const wrap = document.getElementById("gestorAgentFilterWrap");
-      if (loggedUser.role === "gestor") {
-        wrap.classList.remove("hidden");
+      const wrap = document.getElementById('gestorAgentFilterWrap');
+      if (loggedProfile.role === 'gestor') {
+        wrap.classList.remove('hidden');
         wrap.innerHTML = `
           <select class="gestor-agent-filter" onchange="gestorAgentFilter=this.value; renderChatList();">
-            <option value="todos" ${gestorAgentFilter === "todos" ? "selected" : ""}>👥 Todos os Vendedores</option>
-            ${users.filter(u => u.role === "agent").map(a =>
-              `<option value="${a.id}" ${gestorAgentFilter === String(a.id) ? "selected" : ""}>👤 Vendedor: ${escapeHtml(a.name)}</option>`
-            ).join("")}
+            <option value="todos" ${gestorAgentFilter === 'todos' ? 'selected' : ''}>👥 Todos os Vendedores</option>
+            ${profiles.filter(u => u.role === 'agent').map(a =>
+              `<option value="${a.id}" ${gestorAgentFilter === a.id ? 'selected' : ''}>👤 Vendedor: ${escapeHtml(a.name)}</option>`
+            ).join('')}
           </select>
         `;
       } else {
-        wrap.classList.add("hidden");
+        wrap.classList.add('hidden');
       }
 
-      document.getElementById("filterTabs").innerHTML = `
-        <button class="tab-btn ${activeFilter === "todos" ? "active" : ""}" onclick="setFilter('todos')">${loggedUser.role === "gestor" ? "Todos" : "Meus"}</button>
-        ${loggedUser.role === "gestor"
-          ? `<button class="tab-btn ${activeFilter === "espera" ? "active" : ""}" onclick="setFilter('espera')">🔔 Espera</button>`
-          : ""}
-        <button class="tab-btn ${activeFilter === "sem_resp" ? "active" : ""}" onclick="setFilter('sem_resp')">⏳ Sem Resp.</button>
-        <button class="tab-btn ${activeFilter === "archived" ? "active" : ""}" onclick="setFilter('archived')">✓ Finalizados</button>
-        ${activeStores.map(s => `<button class="tab-btn ${activeFilter === s.id ? "active" : ""}" onclick="setFilter('${s.id}')">${escapeHtml(s.name.split(" ")[0] + " " + (s.name.split(" ")[1] || ""))}</button>`).join("")}
+      document.getElementById('filterTabs').innerHTML = `
+        <button class="tab-btn ${activeFilter === 'todos' ? 'active' : ''}" onclick="setFilter('todos')">${loggedProfile.role === 'gestor' ? 'Todos' : 'Meus'}</button>
+        ${loggedProfile.role === 'gestor'
+          ? `<button class="tab-btn ${activeFilter === 'espera' ? 'active' : ''}" onclick="setFilter('espera')">🔔 Espera</button>`
+          : ''}
+        <button class="tab-btn ${activeFilter === 'sem_resp' ? 'active' : ''}" onclick="setFilter('sem_resp')">⏳ Sem Resp.</button>
+        <button class="tab-btn ${activeFilter === 'archived' ? 'active' : ''}" onclick="setFilter('archived')">✓ Finalizados</button>
+        ${activeStores.map(s => `<button class="tab-btn ${activeFilter === s.id ? 'active' : ''}" onclick="setFilter('${s.id}')">${escapeHtml(s.name.split(' ')[0] + ' ' + (s.name.split(' ')[1] || ''))}</button>`).join('')}
       `;
       renderChatList();
       renderActiveChat();
@@ -1808,146 +1675,151 @@
     function setFilter(f) { activeFilter = f; renderChatInterface(); }
 
     function renderChatList() {
-      const q = document.getElementById("searchInput").value.toLowerCase();
+      const q = document.getElementById('searchInput').value.toLowerCase();
       const visible = chats.filter(c => {
-        if (loggedUser.role === "agent") {
-          const isMine = c.agentId === loggedUser.id && c.status !== "waiting_help";
-          const isHelping = c.helperId === loggedUser.id && c.status === "active";
+        if (loggedProfile.role === 'agent') {
+          const isMine = c.agent_id === loggedProfile.id && c.status !== 'waiting_help';
+          const isHelping = c.helper_id === loggedProfile.id && c.status === 'active';
           if (!isMine && !isHelping) return false;
         } else {
-          if (gestorAgentFilter !== "todos" && c.agentId !== Number(gestorAgentFilter)) return false;
+          if (gestorAgentFilter !== 'todos' && c.agent_id !== gestorAgentFilter) return false;
         }
 
-        if (activeFilter === "archived") {
-          if (c.status !== "archived") return false;
-        } else if (c.status === "archived" && loggedUser.role === "agent") {
+        if (activeFilter === 'archived') {
+          if (c.status !== 'archived') return false;
+        } else if (c.status === 'archived' && loggedProfile.role === 'agent') {
           return false;
         }
 
-        const prof = getClientProfile(c.clientPhone);
-        const matchQ = c.clientName.toLowerCase().includes(q) || c.clientPhone.includes(q) || (prof.tagText || "").toLowerCase().includes(q);
+        const cli = getClient(c.client_phone);
+        const matchQ = cli.name.toLowerCase().includes(q) || c.client_phone.includes(q) || (cli.tag_text || '').toLowerCase().includes(q);
         if (!matchQ) return false;
-        if (activeFilter === "espera") return isWaitingInQueue(c);
-        if (activeFilter === "sem_resp") return isWaitingReply(c);
-        if (activeFilter.startsWith("loja")) return c.storeId === activeFilter;
+        if (activeFilter === 'espera') return isWaitingInQueue(c);
+        if (activeFilter === 'sem_resp') return isWaitingReply(c);
+        if (activeFilter.startsWith('loja')) return c.store_id === activeFilter;
         return true;
       });
 
       visible.sort((a, b) => {
-        const aUnread = a.unreadCount > 0 ? 1 : 0;
-        const bUnread = b.unreadCount > 0 ? 1 : 0;
+        const aUnread = a.unread_count > 0 ? 1 : 0;
+        const bUnread = b.unread_count > 0 ? 1 : 0;
         if (aUnread !== bUnread) return bUnread - aUnread;
-        if (aUnread === 1 && bUnread === 1) return b.waitingSeconds - a.waitingSeconds;
+        if (aUnread === 1 && bUnread === 1) return new Date(a.waiting_since) - new Date(b.waiting_since);
 
         const aWait = isWaitingReply(a) ? 1 : 0;
         const bWait = isWaitingReply(b) ? 1 : 0;
         if (aWait !== bWait) return bWait - aWait;
-        return b.waitingSeconds - a.waitingSeconds;
+        if (aWait === 1 && bWait === 1) return new Date(a.waiting_since) - new Date(b.waiting_since);
+
+        return new Date(b.last_message_at) - new Date(a.last_message_at);
       });
 
-      const listEl = document.getElementById("chatList");
+      const listEl = document.getElementById('chatList');
       if (visible.length === 0) {
-        listEl.innerHTML = `<div style="padding:24px 16px;text-align:center;color:#64748b;font-size:13px;">Nenhum atendimento aqui.<br/>${loggedUser.role === "agent" ? "Clique em <strong>🔔 Espera</strong> para puxar ou <strong>+ Novo Contato</strong>!" : ""}</div>`;
+        listEl.innerHTML = `<div style="padding:24px 16px;text-align:center;color:#64748b;font-size:13px;">Nenhum atendimento aqui.<br/>${loggedProfile.role === 'agent' ? 'Clique em <strong>🔔 Espera</strong> para puxar ou <strong>+ Novo Contato</strong>!' : ''}</div>`;
         return;
       }
 
       listEl.innerHTML = visible.map(c => {
-        const st = getStore(c.storeId);
-        const ag = getUser(c.agentId);
-        const last = c.messages[c.messages.length - 1];
+        const st = getStore(c.store_id);
+        const cli = getClient(c.client_phone);
+        const ag = getProfile(c.agent_id);
         const waiting = isWaitingReply(c) || isWaitingInQueue(c);
+        const sec = getWaitingSeconds(c);
         const overdue = waiting && isOverdue(c);
-        const prof = getClientProfile(c.clientPhone);
-        const isHelpingThis = loggedUser.role === "agent" && c.helperId === loggedUser.id && c.agentId !== loggedUser.id;
+        const isHelpingThis = loggedProfile.role === 'agent' && c.helper_id === loggedProfile.id && c.agent_id !== loggedProfile.id;
 
         return `
-          <div class="chat-item ${c.id === selectedChatId ? "active" : ""} ${c.unreadCount > 0 ? "has-unread" : ""} ${isHelpingThis ? "is-help-chat" : ""} ${c.status === "archived" ? "archived" : ""}" onclick="selectChat(${c.id})">
+          <div class="chat-item ${c.id === selectedChatId ? 'active' : ''} ${c.unread_count > 0 ? 'has-unread' : ''} ${isHelpingThis ? 'is-help-chat' : ''} ${c.status === 'archived' ? 'archived' : ''}" onclick="selectChat('${c.id}')">
             <div class="chat-item-top">
               <div class="chat-name-wrap">
-                <span class="chat-name">${escapeHtml(c.clientName)}</span>
-                ${prof.tagText ? `<span class="client-custom-tag" style="background:${prof.tagColor};color:${getContrastColor(prof.tagColor)};">${escapeHtml(prof.tagText)}</span>` : ""}
+                <span class="chat-name">${escapeHtml(cli.name)}</span>
+                ${cli.tag_text ? `<span class="client-custom-tag" style="background:${cli.tag_color};color:${getContrastColor(cli.tag_color)};">${escapeHtml(cli.tag_text)}</span>` : ''}
               </div>
-              <span class="chat-time">${c.lastTime || (last ? last.time : "")}</span>
+              <span class="chat-time">${formatTimeHM(c.last_message_at)}</span>
             </div>
             <div class="chat-preview-row">
-              <span class="chat-preview">${c.aiTyping ? "🤖 IA digitando..." : (last ? escapeHtml(last.text) : "")}</span>
-              ${c.unreadCount > 0 ? `<span class="wpp-unread-badge">${c.unreadCount}</span>` : ""}
+              <span class="chat-preview">${c.ai_typing ? '🤖 IA digitando...' : escapeHtml(c.last_message_preview || '')}</span>
+              ${c.unread_count > 0 ? `<span class="wpp-unread-badge">${c.unread_count}</span>` : ''}
             </div>
             <div class="chat-badges">
-              <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name.split(" ")[0] + " " + (st.name.split(" ")[1] || ""))}</span>
+              <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name.split(' ')[0] + ' ' + (st.name.split(' ')[1] || ''))}</span>
               ${isHelpingThis
-                ? `<span class="pill pill-blue">🤝 Ajudando ${ag ? escapeHtml(ag.name) : "Colega"}</span>`
+                ? `<span class="pill pill-blue">🤝 Ajudando ${ag ? escapeHtml(ag.name) : 'Colega'}</span>`
                 : isWaitingInQueue(c)
-                  ? `<span class="pill pill-red">${c.status === "waiting_help" ? "🤝 Espera (Ajuda)" : "🔔 Na Espera"}</span>`
-                  : c.status === "archived"
+                  ? `<span class="pill pill-red">${c.status === 'waiting_help' ? '🤝 Espera (Ajuda)' : '🔔 Na Espera'}</span>`
+                  : c.status === 'archived'
                     ? `<span class="pill pill-green">✓ Finalizado</span>`
-                    : `<span class="tag" style="background:#f1f5f9;color:#475569;">${ag ? escapeHtml(ag.name) : "Sem atendente"}</span>`}
+                    : `<span class="tag" style="background:#f1f5f9;color:#475569;">${ag ? escapeHtml(ag.name) : 'Sem atendente'}</span>`}
               ${waiting
-                ? `<span class="pill ${overdue ? "pill-red" : "pill-amber"}" style="margin-left:auto;" data-wait-chat-id="${c.id}">⏳ ${formatWaitShort(c.waitingSeconds)} sem resp.</span>`
-                : c.ignorePending && c.status !== "archived" ? `<span class="pill pill-gray" style="margin-left:auto;">🕒 Dispensado</span>` : ""}
+                ? `<span class="pill ${overdue ? 'pill-red' : 'pill-amber'}" style="margin-left:auto;" data-wait-chat-id="${c.id}">⏳ ${formatWaitShort(sec)} sem resp.</span>`
+                : c.ignore_pending && c.status !== 'archived' ? `<span class="pill pill-gray" style="margin-left:auto;">🕒 Dispensado</span>` : ''}
             </div>
           </div>
         `;
-      }).join("");
+      }).join('');
     }
 
-    function selectChat(id) {
+    async function selectChat(id) {
       selectedChatId = id;
       const chat = chats.find(c => c.id === id);
-      if (chat && loggedUser.role !== "gestor") chat.unreadCount = 0;
+      if (chat && loggedProfile.role !== 'gestor' && chat.unread_count > 0) {
+        chat.unread_count = 0;
+        sb.from('chats').update({ unread_count: 0 }).eq('id', id);
+      }
+      await loadChatMessages(id);
       renderChatList();
       renderActiveChat(true);
     }
 
     function renderActiveChat(shouldForceFocus = false) {
-      const area = document.getElementById("chatArea");
+      const area = document.getElementById('chatArea');
       const chat = chats.find(c => c.id === selectedChatId);
       if (!chat) {
-        area.className = "chat-area";
+        area.className = 'chat-area';
         area.innerHTML = `<div class="empty-state"><div style="font-size:32px;">💬</div><div>Selecione uma conversa, clique em <strong>🔔 Espera</strong> para puxar ou em <strong>+ Novo Contato</strong>.</div></div>`;
         return;
       }
 
-      const st = getStore(chat.storeId);
-      const ag = getUser(chat.agentId);
-      const hp = getUser(chat.helperId);
-      const chip = chips.find(ch => ch.id === chat.chipId) || chips.find(ch => ch.storeIds.includes(chat.storeId) && ch.inUse);
+      const st = getStore(chat.store_id);
+      const cli = getClient(chat.client_phone);
+      const ag = getProfile(chat.agent_id);
+      const hp = getProfile(chat.helper_id);
+      const chip = chips.find(ch => ch.id === chat.chip_id) || chips.find(ch => (ch.store_ids || []).includes(chat.store_id) && ch.in_use);
       const waiting = isWaitingReply(chat);
-      const isGestor = loggedUser.role === "gestor";
-      const profile = getClientProfile(chat.clientPhone);
-      const commentsCount = profile.comments.length;
-      const isHelpingHere = loggedUser.role === "agent" && chat.helperId === loggedUser.id && chat.agentId !== loggedUser.id;
+      const isGestor = loggedProfile.role === 'gestor';
+      const commentsCount = getComments(chat.client_phone).length;
+      const isHelpingHere = loggedProfile.role === 'agent' && chat.helper_id === loggedProfile.id && chat.agent_id !== loggedProfile.id;
 
-      area.className = `chat-area ${isHelpingHere ? "help-mode" : ""}`;
+      area.className = `chat-area ${isHelpingHere ? 'help-mode' : ''}`;
       area.innerHTML = `
         <div class="chat-header">
           <div class="client-info">
             <h3>
-              <span class="editable-client-name" onclick="openEditClientModal(${chat.id})" title="Clique para editar o nome e colocar uma tag">
-                ${escapeHtml(chat.clientName)} <small style="font-size:11px;color:#64748b;">✏️</small>
+              <span class="editable-client-name" onclick="openEditClientModal('${chat.id}')" title="Clique para editar o nome e colocar uma tag">
+                ${escapeHtml(cli.name)} <small style="font-size:11px;color:#64748b;">✏️</small>
               </span>
-              ${profile.tagText
-                ? `<span class="client-custom-tag" style="background:${profile.tagColor};color:${getContrastColor(profile.tagColor)};cursor:pointer;" onclick="openEditClientModal(${chat.id})">${escapeHtml(profile.tagText)}</span>`
-                : ""}
+              ${cli.tag_text
+                ? `<span class="client-custom-tag" style="background:${cli.tag_color};color:${getContrastColor(cli.tag_color)};cursor:pointer;" onclick="openEditClientModal('${chat.id}')">${escapeHtml(cli.tag_text)}</span>`
+                : ''}
               <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name)}</span>
               ${isWaitingInQueue(chat)
                 ? `<span class="pill pill-red">🔔 Na Espera</span>`
-                : chat.status === "archived"
+                : chat.status === 'archived'
                   ? `<span class="pill pill-green">✓ Finalizado</span>`
                   : `<span class="tag" style="background:#e2e8f0;color:#334155;">${escapeHtml(chat.sector)}</span>`}
             </h3>
-            <p>${escapeHtml(chat.clientPhone)} • Dono: <strong>${ag ? escapeHtml(ag.name) : "Na Espera"}</strong>${hp ? ` (🤝 Ajudado por <strong>${escapeHtml(hp.name)}</strong>)` : ""} • Chip: <strong>${chip ? escapeHtml(chip.phone) : "Sem chip"}</strong></p>
+            <p>${escapeHtml(formatPhoneDisplay(chat.client_phone))} • Dono: <strong>${ag ? escapeHtml(ag.name) : 'Na Espera'}</strong>${hp ? ` (🤝 Ajudado por <strong>${escapeHtml(hp.name)}</strong>)` : ''} • Chip: <strong>${chip ? escapeHtml(chip.phone) : 'Automático'}</strong></p>
           </div>
           <div class="chat-actions">
-            <button class="btn-sm" onclick="openClientInfoModal(${chat.id})">
+            <button class="btn-sm" onclick="openClientInfoModal('${chat.id}')">
               👤 Sobre o Cliente
-              <span class="count-balloon ${commentsCount > 0 ? "has-notes" : ""}">${commentsCount}</span>
+              <span id="headerCommentCount" class="count-balloon ${commentsCount > 0 ? 'has-notes' : ''}">${commentsCount}</span>
             </button>
             <button class="btn-sm" onclick="openTransferModal()">🔁 Transferir</button>
-            <button class="btn-sm" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;" onclick="simulateClientReplyInChat(${chat.id})">📲 Simular Msg</button>
-            ${chat.status !== "archived"
-              ? `<button class="btn-sm btn-danger-sm" onclick="archiveChat(${chat.id})">✓ Encerrar</button>`
-              : `<button class="btn-sm" onclick="reopenChat(${chat.id})">↩️ Reabrir</button>`}
+            ${chat.status !== 'archived'
+              ? `<button class="btn-sm btn-danger-sm" onclick="archiveChat('${chat.id}')">✓ Encerrar</button>`
+              : `<button class="btn-sm" onclick="reopenChat('${chat.id}')">↩️ Reabrir</button>`}
           </div>
         </div>
 
@@ -1957,25 +1829,13 @@
           </div>
         ` : isHelpingHere ? `
           <div class="help-banner">
-            🤝 <strong>Você está cobrindo ${ag ? escapeHtml(ag.name) : "colega"} (volta às ${ag ? ag.returnTime : "?"}):</strong> Este atendimento continua pertencendo a ${ag ? escapeHtml(ag.name) : "ele(a)"} e voltará automaticamente assim que retornar do almoço!
+            🤝 <strong>Você está cobrindo ${ag ? escapeHtml(ag.name) : 'colega'} (volta às ${ag?.return_time || '?'}):</strong> Este atendimento continua pertencendo a ${ag ? escapeHtml(ag.name) : 'ele(a)'} e voltará automaticamente assim que retornar do almoço!
           </div>
-        ` : ""}
+        ` : ''}
 
-        <div class="messages" id="messagesBox" onclick="if(window.getSelection().toString()==='') focusComposer(true)">
-          ${chat.messages.map(m => {
-            if (m.from === "system") return `<div class="msg system">${escapeHtml(m.text)}</div>`;
-            const helpClass = m.isHelpMsg ? (m.from === "client" ? "help-client-msg" : "help-msg") : "";
-            return `
-              <div class="msg ${m.from} ${helpClass}">
-                ${m.senderName ? `<div class="msg-sender">${escapeHtml(m.senderName)} ${m.isHelpMsg && m.from !== "client" ? "(Cobertura 🤝)" : ""}</div>` : ""}
-                <div class="msg-body">${formatWhatsAppText(m.text)}</div>
-                <div class="msg-meta">${m.time}</div>
-              </div>
-            `;
-          }).join("")}
-        </div>
+        <div class="messages" id="messagesBox" onclick="if(window.getSelection().toString()==='') focusComposer(true)"></div>
 
-        ${chat.aiTyping ? `<div class="typing-bar">🤖 IA preparando resposta humanizada (aguardando 5s)...</div>` : ""}
+        <div id="aiTypingBar" class="typing-bar ${chat.ai_typing ? '' : 'hidden'}">🤖 IA preparando resposta humanizada (aguardando 5s)...</div>
 
         <div class="composer-wrapper">
           <div class="emoji-popover" id="emojiPopover">
@@ -1987,17 +1847,17 @@
               <div>
                 <div class="emoji-cat-title">${cat.title}</div>
                 <div class="emoji-grid">
-                  ${cat.items.map(em => `<button class="emoji-btn" onclick="insertEmoji('${em}')">${em}</button>`).join("")}
+                  ${cat.items.map(em => `<button class="emoji-btn" onclick="insertEmoji('${em}')">${em}</button>`).join('')}
                 </div>
               </div>
-            `).join("")}
+            `).join('')}
           </div>
 
           <div class="composer">
             <button class="btn-icon-tool btn-bolt" onclick="openQuickRepliesModal()" title="Respostas Prontas">⚡</button>
-            <button class="btn-icon-tool ${waiting ? "btn-clock-pending" : "btn-clock-done"}"
-              onclick="dismissPending(${chat.id})"
-              title="${waiting ? "Clique para tirar a notificação de resposta atrasada" : "Sem pendência de atraso"}">
+            <button class="btn-icon-tool ${waiting ? 'btn-clock-pending' : 'btn-clock-done'}"
+              onclick="dismissPending('${chat.id}')"
+              title="${waiting ? 'Clique para tirar a notificação de resposta atrasada' : 'Sem pendência de atraso'}">
               🕒
             </button>
             <button class="btn-icon-tool" onclick="toggleEmojiPicker()" title="Inserir Emoji">😊</button>
@@ -2006,253 +1866,339 @@
           </div>
         </div>
       `;
-      const box = document.getElementById("messagesBox");
-      box.scrollTop = box.scrollHeight;
+
+      selectedMessages.forEach(appendMessageBubbleUI);
       focusComposer(shouldForceFocus);
     }
 
-    function archiveChat(chatId) {
-      const chat = chats.find(c => c.id === chatId);
-      chat.status = "archived"; chat.helperId = null; chat.ignorePending = true; chat.waitingSeconds = 0;
-      chat.messages.push({ from: "system", text: `✓ Atendimento finalizado por ${loggedUser.name}.`, time: nowTime() });
-      updateTopAlertsUI(); renderChatList(); renderActiveChat();
+    async function archiveChat(chatId) {
+      await sb.from('chats').update({
+        status: 'archived',
+        helper_id: null,
+        ignore_pending: true,
+        archived_at: new Date().toISOString()
+      }).eq('id', chatId);
+      await sb.from('messages').insert({
+        chat_id: chatId, sender_type: 'system', delivery_status: 'sent',
+        body: `✓ Atendimento finalizado por ${loggedProfile.name}.`
+      });
+      await loadAllData();
+      await loadChatMessages(chatId);
+      renderChatList();
+      renderActiveChat();
     }
 
-    function reopenChat(chatId) {
-      const chat = chats.find(c => c.id === chatId);
-      chat.status = "active";
-      chat.messages.push({ from: "system", text: `↩️ Atendimento reaberto por ${loggedUser.name}.`, time: nowTime() });
-      renderChatList(); renderActiveChat(true);
+    async function reopenChat(chatId) {
+      await sb.from('chats').update({ status: 'active' }).eq('id', chatId);
+      await sb.from('messages').insert({
+        chat_id: chatId, sender_type: 'system', delivery_status: 'sent',
+        body: `↩️ Atendimento reaberto por ${loggedProfile.name}.`
+      });
+      await loadAllData();
+      await loadChatMessages(chatId);
+      renderChatList();
+      renderActiveChat(true);
     }
 
     // ====== EDITAR NOME + TAG DO CLIENTE ======
-    let tempTagColor = "#2563eb";
+    let tempTagColor = '#2563eb';
     function openEditClientModal(chatId) {
       const chat = chats.find(c => c.id === chatId);
-      const prof = getClientProfile(chat.clientPhone);
-      tempTagColor = prof.tagColor || "#2563eb";
-      document.getElementById("editClientNameBody").innerHTML = `
-        <div class="field"><label>Nome do Cliente</label><input type="text" id="editClientNameInput" value="${escapeHtml(chat.clientName)}" /></div>
-        <div class="field"><label>Tag ao lado do nome (vazio para remover)</label><input type="text" id="editClientTagInput" placeholder="Ex: VIP, Atacado..." value="${escapeHtml(prof.tagText || "")}" oninput="updateTagPreview()" /></div>
+      const cli = getClient(chat.client_phone);
+      tempTagColor = cli.tag_color || '#2563eb';
+      document.getElementById('editClientNameBody').innerHTML = `
+        <div class="field"><label>Nome do Cliente</label><input type="text" id="editClientNameInput" value="${escapeHtml(cli.name)}" /></div>
+        <div class="field"><label>Tag ao lado do nome (vazio para remover)</label><input type="text" id="editClientTagInput" placeholder="Ex: VIP, Atacado..." value="${escapeHtml(cli.tag_text || '')}" oninput="updateTagPreview()" /></div>
         <div class="field">
           <label>Cor da Tag</label>
           <div class="color-swatches">
-            ${tagColorPalette.map(col => `<div class="swatch ${tempTagColor === col ? "selected" : ""}" style="background:${col};" onclick="pickTagColor('${col}')"></div>`).join("")}
+            ${tagColorPalette.map(col => `<div class="swatch ${tempTagColor === col ? 'selected' : ''}" style="background:${col};" onclick="pickTagColor('${col}')"></div>`).join('')}
             <input type="color" id="editClientTagColorPicker" value="${tempTagColor}" onchange="pickTagColor(this.value)" style="width:32px;height:28px;border:none;background:none;cursor:pointer;" />
           </div>
         </div>
         <div style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid var(--border);font-size:13px;">
-          Preview: <strong id="tagPreviewName">${escapeHtml(chat.clientName)}</strong>
-          <span id="tagPreviewBadge" class="client-custom-tag" style="margin-left:6px;background:${tempTagColor};color:${getContrastColor(tempTagColor)};${prof.tagText ? "" : "display:none;"}">${escapeHtml(prof.tagText || "")}</span>
+          Preview: <strong id="tagPreviewName">${escapeHtml(cli.name)}</strong>
+          <span id="tagPreviewBadge" class="client-custom-tag" style="margin-left:6px;background:${tempTagColor};color:${getContrastColor(tempTagColor)};${cli.tag_text ? '' : 'display:none;'}">${escapeHtml(cli.tag_text || '')}</span>
         </div>
-        <button class="btn-send" onclick="saveClientNameAndTag(${chat.id})">💾 Salvar Nome e Tag</button>
+        <button class="btn-send" onclick="saveClientNameAndTag('${chat.id}')">💾 Salvar Nome e Tag</button>
       `;
-      openModal("modalEditClientName");
+      openModal('modalEditClientName');
     }
 
     function pickTagColor(col) {
       tempTagColor = col;
-      document.querySelectorAll(".swatch").forEach(el => {
-        el.classList.toggle("selected", el.style.background === col || rgbToHex(el.style.background) === col.toLowerCase());
+      document.querySelectorAll('.swatch').forEach(el => {
+        el.classList.toggle('selected', el.style.background === col || rgbToHex(el.style.background) === col.toLowerCase());
       });
-      const picker = document.getElementById("editClientTagColorPicker");
+      const picker = document.getElementById('editClientTagColorPicker');
       if (picker) picker.value = col;
       updateTagPreview();
     }
     function rgbToHex(rgb) {
       const m = rgb.match(/\d+/g);
-      return m ? "#" + m.slice(0, 3).map(x => Number(x).toString(16).padStart(2, "0")).join("") : rgb;
+      return m ? '#' + m.slice(0, 3).map(x => Number(x).toString(16).padStart(2, '0')).join('') : rgb;
     }
     function updateTagPreview() {
-      const txt = document.getElementById("editClientTagInput").value.trim();
-      const name = document.getElementById("editClientNameInput").value.trim();
-      document.getElementById("tagPreviewName").textContent = name || "Cliente";
-      const badge = document.getElementById("tagPreviewBadge");
+      const txt = document.getElementById('editClientTagInput').value.trim();
+      const name = document.getElementById('editClientNameInput').value.trim();
+      document.getElementById('tagPreviewName').textContent = name || 'Cliente';
+      const badge = document.getElementById('tagPreviewBadge');
       if (txt) {
-        badge.style.display = "inline-flex"; badge.textContent = txt;
+        badge.style.display = 'inline-flex'; badge.textContent = txt;
         badge.style.background = tempTagColor; badge.style.color = getContrastColor(tempTagColor);
-      } else badge.style.display = "none";
-    }
-    function saveClientNameAndTag(chatId) {
-      const chat = chats.find(c => c.id === chatId);
-      const newName = document.getElementById("editClientNameInput").value.trim();
-      const newTag = document.getElementById("editClientTagInput").value.trim();
-      if (newName) chats.forEach(c => { if (c.clientPhone === chat.clientPhone) c.clientName = newName; });
-      const prof = getClientProfile(chat.clientPhone);
-      prof.tagText = newTag; prof.tagColor = tempTagColor;
-      closeModal("modalEditClientName"); renderChatList(); renderActiveChat(true);
+      } else badge.style.display = 'none';
     }
 
-    // ====== SOBRE O CLIENTE ======
+    async function saveClientNameAndTag(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      const newName = document.getElementById('editClientNameInput').value.trim() || formatPhoneDisplay(chat.client_phone);
+      const newTag = document.getElementById('editClientTagInput').value.trim();
+      await sb.from('clients').update({ name: newName, tag_text: newTag, tag_color: tempTagColor, updated_at: new Date().toISOString() }).eq('phone', chat.client_phone);
+      clientsMap[chat.client_phone] = { ...getClient(chat.client_phone), name: newName, tag_text: newTag, tag_color: tempTagColor };
+      closeModal('modalEditClientName');
+      renderChatList();
+      renderActiveChat(true);
+    }
+
+    // ====== SOBRE O CLIENTE (COMENTÁRIOS REORDENÁVEIS) ======
     function openClientInfoModal(chatId) {
       const chat = chats.find(c => c.id === chatId);
-      document.getElementById("clientInfoTitle").textContent = `👤 Sobre ${chat.clientName} (${chat.clientPhone})`;
+      const cli = getClient(chat.client_phone);
+      document.getElementById('clientInfoTitle').textContent = `👤 Sobre ${cli.name} (${formatPhoneDisplay(chat.client_phone)})`;
       renderClientInfoModalBody(chat);
-      openModal("modalClientInfo");
+      openModal('modalClientInfo');
     }
+
     function renderClientInfoModalBody(chat) {
-      const profile = getClientProfile(chat.clientPhone);
-      document.getElementById("clientInfoBody").innerHTML = `
+      const list = getComments(chat.client_phone);
+      document.getElementById('clientInfoBody').innerHTML = `
         <div class="field">
           <label>Adicionar novo comentário sobre este cliente</label>
           <textarea id="newClientCommentInput" rows="2" placeholder="Escreva qualquer informação importante sobre este cliente..."></textarea>
-          <button class="btn-sm btn-primary-sm" style="align-self:flex-end;" onclick="addClientComment(${chat.id})">+ Adicionar Comentário</button>
+          <button class="btn-sm btn-primary-sm" style="align-self:flex-end;" onclick="addClientComment('${chat.id}')">+ Adicionar Comentário</button>
         </div>
         <hr style="border:none;border-top:1px solid var(--border);" />
-        <div style="font-size:12px;font-weight:700;color:#475569;">Comentários salvos (${profile.comments.length}):</div>
-        ${profile.comments.length === 0
+        <div style="font-size:12px;font-weight:700;color:#475569;">Comentários salvos (${list.length}):</div>
+        ${list.length === 0
           ? `<div style="text-align:center;padding:20px;color:#94a3b8;font-size:13px;">Nenhum comentário adicionado ainda.</div>`
-          : profile.comments.map((cm, idx) => `
-              <div class="comment-card ${idx === 0 ? "top-important" : ""}">
+          : list.map((cm, idx) => `
+              <div class="comment-card ${idx === 0 ? 'top-important' : ''}">
                 <div style="flex:1;">
                   <div class="comment-text">${escapeHtml(cm.text)}</div>
-                  <div class="comment-meta">${idx === 0 ? "⭐ <strong>No Topo</strong> • " : ""}Por ${escapeHtml(cm.author)} em ${cm.date}</div>
+                  <div class="comment-meta">${idx === 0 ? '⭐ <strong>No Topo</strong> • ' : ''}Por ${escapeHtml(cm.author_name)} em ${formatFullDateBR(cm.created_at)}</div>
                 </div>
                 <div class="comment-controls">
-                  ${idx > 0 ? `<button class="btn-mini" onclick="pinCommentTop(${chat.id}, ${idx})">📌 Topo</button>` : ""}
-                  ${idx > 0 ? `<button class="btn-mini" onclick="moveClientComment(${chat.id}, ${idx}, -1)">⬆️</button>` : ""}
-                  ${idx < profile.comments.length - 1 ? `<button class="btn-mini" onclick="moveClientComment(${chat.id}, ${idx}, 1)">⬇️</button>` : ""}
-                  <button class="btn-mini" style="color:#dc2626;" onclick="deleteClientComment(${chat.id}, ${idx})">🗑️</button>
+                  ${idx > 0 ? `<button class="btn-mini" onclick="pinCommentTop('${chat.id}', ${idx})">📌 Topo</button>` : ''}
+                  ${idx > 0 ? `<button class="btn-mini" onclick="moveClientComment('${chat.id}', ${idx}, -1)">⬆️</button>` : ''}
+                  ${idx < list.length - 1 ? `<button class="btn-mini" onclick="moveClientComment('${chat.id}', ${idx}, 1)">⬇️</button>` : ''}
+                  <button class="btn-mini" style="color:#dc2626;" onclick="deleteClientComment('${chat.id}', '${cm.id}')">🗑️</button>
                 </div>
               </div>
-            `).join("")}
+            `).join('')}
       `;
     }
-    function addClientComment(chatId) {
-      const inp = document.getElementById("newClientCommentInput");
+
+    async function addClientComment(chatId) {
+      const inp = document.getElementById('newClientCommentInput');
       const text = inp.value.trim();
       if (!text) return;
       const chat = chats.find(c => c.id === chatId);
-      getClientProfile(chat.clientPhone).comments.push({ id: Date.now(), text, author: loggedUser.name, date: nowFullDate() });
-      renderClientInfoModalBody(chat); renderActiveChat();
+      const current = getComments(chat.client_phone);
+      const maxOrder = current.reduce((mx, c) => Math.max(mx, c.sort_order || 0), 0);
+
+      const { data } = await sb.from('client_comments').insert({
+        client_phone: chat.client_phone,
+        text,
+        author_name: loggedProfile.name,
+        sort_order: maxOrder + 1
+      }).select().single();
+
+      if (data) {
+        if (!commentsMap[chat.client_phone]) commentsMap[chat.client_phone] = [];
+        commentsMap[chat.client_phone].push(data);
+      }
+      renderClientInfoModalBody(chat);
+      updateHeaderCommentCount();
     }
-    function moveClientComment(chatId, idx, dir) {
+
+    async function persistCommentsOrder(phone) {
+      const list = getComments(phone);
+      for (let i = 0; i < list.length; i++) {
+        list[i].sort_order = i;
+        await sb.from('client_comments').update({ sort_order: i }).eq('id', list[i].id);
+      }
+    }
+
+    async function moveClientComment(chatId, idx, dir) {
       const chat = chats.find(c => c.id === chatId);
-      const arr = getClientProfile(chat.clientPhone).comments;
+      const arr = getComments(chat.client_phone);
       const target = idx + dir;
       if (target < 0 || target >= arr.length) return;
       [arr[idx], arr[target]] = [arr[target], arr[idx]];
       renderClientInfoModalBody(chat);
+      await persistCommentsOrder(chat.client_phone);
     }
-    function pinCommentTop(chatId, idx) {
+
+    async function pinCommentTop(chatId, idx) {
       const chat = chats.find(c => c.id === chatId);
-      const arr = getClientProfile(chat.clientPhone).comments;
+      const arr = getComments(chat.client_phone);
       const [item] = arr.splice(idx, 1);
       arr.unshift(item);
       renderClientInfoModalBody(chat);
+      await persistCommentsOrder(chat.client_phone);
     }
-    function deleteClientComment(chatId, idx) {
+
+    async function deleteClientComment(chatId, commentId) {
       const chat = chats.find(c => c.id === chatId);
-      getClientProfile(chat.clientPhone).comments.splice(idx, 1);
-      renderClientInfoModalBody(chat); renderActiveChat();
+      await sb.from('client_comments').delete().eq('id', commentId);
+      commentsMap[chat.client_phone] = getComments(chat.client_phone).filter(c => c.id !== commentId);
+      renderClientInfoModalBody(chat);
+      updateHeaderCommentCount();
     }
 
     // ====== EMOJIS & COMPOSER ======
     function toggleEmojiPicker() {
-      const pop = document.getElementById("emojiPopover");
+      const pop = document.getElementById('emojiPopover');
       if (pop) {
-        pop.classList.toggle("open");
-        if (!pop.classList.contains("open")) focusComposer(true);
+        pop.classList.toggle('open');
+        if (!pop.classList.contains('open')) focusComposer(true);
       }
     }
     function insertEmoji(em) {
-      const inp = document.getElementById("msgInput"); if (!inp) return;
+      const inp = document.getElementById('msgInput'); if (!inp) return;
       const start = inp.selectionStart ?? inp.value.length, end = inp.selectionEnd ?? inp.value.length;
       inp.value = inp.value.slice(0, start) + em + inp.value.slice(end);
       inp.focus(); inp.setSelectionRange(start + em.length, start + em.length); autoGrow(inp);
     }
-    function autoGrow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 130) + "px"; }
-    function handleComposerKey(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+    function autoGrow(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 130) + 'px'; }
+    function handleComposerKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
 
-    function dismissPending(chatId) {
+    async function dismissPending(chatId) {
       const chat = chats.find(c => c.id === chatId);
       if (!chat || !isWaitingReply(chat)) { focusComposer(true); return; }
-      chat.ignorePending = true; chat.waitingSeconds = 0;
-      chat.messages.push({ from: "system", text: `🕒 ${loggedUser.name} tirou a notificação de resposta atrasada.`, time: nowTime() });
-      updateTopAlertsUI(); renderChatList(); renderActiveChat(true);
+      chat.ignore_pending = true;
+      await sb.from('chats').update({ ignore_pending: true }).eq('id', chatId);
+      await sb.from('messages').insert({
+        chat_id: chatId, sender_type: 'system', delivery_status: 'sent',
+        body: `🕒 ${loggedProfile.name} tirou a notificação de resposta atrasada.`
+      });
+      updateTopAlertsUI();
+      renderChatList();
+      renderActiveChat(true);
     }
 
-    function sendMessage(customText = null) {
-      const input = document.getElementById("msgInput");
+    async function sendMessage(customText = null) {
+      const input = document.getElementById('msgInput');
       const text = (customText !== null ? customText : input.value).trim();
       if (!text) { focusComposer(true); return; }
       const chat = chats.find(c => c.id === selectedChatId);
-      const pop = document.getElementById("emojiPopover");
-      if (pop) pop.classList.remove("open");
+      const pop = document.getElementById('emojiPopover');
+      if (pop) pop.classList.remove('open');
 
-      if (loggedUser.role === "gestor") {
-        chat.messages.push({ from: "agent", senderName: "Gestor Geral (Intervenção)", isGestorSilent: true, text, time: nowTime() });
+      if (customText === null) { input.value = ''; autoGrow(input); }
+      focusComposer(true);
+
+      const nowIso = new Date().toISOString();
+      if (loggedProfile.role === 'gestor') {
+        await sb.from('messages').insert({
+          chat_id: chat.id,
+          sender_type: 'agent',
+          sender_name: `Gestor (${loggedProfile.name})`,
+          is_gestor_silent: true,
+          body: text,
+          delivery_status: 'pending'
+        });
       } else {
-        const isHelpMsg = chat.helperId === loggedUser.id && chat.agentId !== loggedUser.id;
-        chat.status = "active";
-        chat.ignorePending = false;
-        chat.waitingSeconds = 0;
-        chat.unreadCount = 0;
-        chat.lastTime = nowTime();
-        chat.isOutOfHoursAI = false;
-        chat.messages.push({ from: "agent", senderName: loggedUser.name, isHelpMsg, text, time: nowTime() });
-      }
+        const isHelpMsg = chat.helper_id === loggedProfile.id && chat.agent_id !== loggedProfile.id;
+        await sb.from('chats').update({
+          status: 'active',
+          ignore_pending: false,
+          unread_count: 0,
+          is_out_of_hours_ai: false,
+          last_message_preview: text.slice(0, 120),
+          last_message_at: nowIso
+        }).eq('id', chat.id);
 
-      if (customText === null) { input.value = ""; autoGrow(input); }
-      updateTopAlertsUI(); renderChatList(); renderActiveChat(true);
+        await sb.from('messages').insert({
+          chat_id: chat.id,
+          sender_type: 'agent',
+          sender_name: loggedProfile.name,
+          is_help_msg: isHelpMsg,
+          body: text,
+          delivery_status: 'pending'
+        });
+      }
     }
 
     // ====== RESPOSTAS PRONTAS ======
-    function openQuickRepliesModal() { renderQuickRepliesList(); openModal("modalQuickReplies"); }
+    function openQuickRepliesModal() { renderQuickRepliesList(); openModal('modalQuickReplies'); }
     function renderQuickRepliesList() {
-      document.getElementById("quickRepliesList").innerHTML = quickReplies.map((qr, i) => `
+      document.getElementById('quickRepliesList').innerHTML = quickReplies.map((qr, i) => `
         <div class="qr-item">
-          <p>${escapeHtml(qr)}</p>
+          <p>${escapeHtml(qr.text)}</p>
           <button class="btn-sm" onclick="insertQuick(${i})">Inserir</button>
-          <button class="btn-sm btn-primary-sm" onclick="closeModal('modalQuickReplies'); sendMessage(quickReplies[${i}]);">Enviar ➤</button>
+          <button class="btn-sm btn-primary-sm" onclick="closeModal('modalQuickReplies'); sendMessage(quickReplies[${i}].text);">Enviar ➤</button>
         </div>
-      `).join("");
+      `).join('');
     }
     function insertQuick(i) {
-      closeModal("modalQuickReplies");
-      const inp = document.getElementById("msgInput");
-      inp.value = quickReplies[i]; autoGrow(inp); inp.focus();
+      closeModal('modalQuickReplies');
+      const inp = document.getElementById('msgInput');
+      inp.value = quickReplies[i].text; autoGrow(inp); inp.focus();
     }
-    function addQuickReply() {
-      const inp = document.getElementById("newQuickReplyText");
-      if (!inp.value.trim()) return;
-      quickReplies.unshift(inp.value.trim()); inp.value = ""; renderQuickRepliesList();
+    async function addQuickReply() {
+      const inp = document.getElementById('newQuickReplyText');
+      const text = inp.value.trim();
+      if (!text) return;
+      const { data } = await sb.from('quick_replies').insert({ text, created_by: loggedProfile.id }).select().single();
+      if (data) quickReplies.unshift(data);
+      inp.value = '';
+      renderQuickRepliesList();
     }
 
     // ====== TRANSFERÊNCIA ======
     function openTransferModal() {
       const chat = chats.find(c => c.id === selectedChatId);
-      document.getElementById("transferSector").value = chat.sector;
-      document.getElementById("transferAgent").innerHTML =
+      document.getElementById('transferSector').value = chat.sector || 'Vendas';
+      document.getElementById('transferAgent').innerHTML =
         `<option value="">-- Devolver para Central de Espera --</option>` +
-        users.filter(u => u.role === "agent").map(a =>
-          `<option value="${a.id}" ${a.id === chat.agentId ? "selected" : ""}>${a.status === "online" ? "🟢" : a.status === "lunch" ? "🍽️" : "⚪"} ${escapeHtml(a.name)} (${a.sector})</option>`
-        ).join("");
-      openModal("modalTransfer");
+        profiles.filter(u => u.role === 'agent').map(a =>
+          `<option value="${a.id}" ${a.id === chat.agent_id ? 'selected' : ''}>${a.status === 'online' ? '🟢' : a.status === 'lunch' ? '🍽️' : '⚪'} ${escapeHtml(a.name)} (${escapeHtml(a.sector)})</option>`
+        ).join('');
+      openModal('modalTransfer');
     }
 
-    function confirmTransfer() {
+    async function confirmTransfer() {
       const chat = chats.find(c => c.id === selectedChatId);
-      const sec = document.getElementById("transferSector").value;
-      const agId = document.getElementById("transferAgent").value;
-      chat.sector = sec; chat.helperId = null;
+      const sec = document.getElementById('transferSector').value;
+      const agId = document.getElementById('transferAgent').value;
+
       if (agId) {
-        chat.agentId = Number(agId); chat.status = "active"; chat.unreadCount = 1;
-        chat.messages.push({ from: "system", text: `🔁 Transferido para ${sec} (${getUser(chat.agentId).name}).`, time: nowTime() });
+        const target = getProfile(agId);
+        await sb.from('chats').update({ sector: sec, agent_id: agId, helper_id: null, status: 'active', unread_count: 1 }).eq('id', chat.id);
+        await sb.from('messages').insert({
+          chat_id: chat.id, sender_type: 'system', delivery_status: 'sent',
+          body: `🔁 Transferido por ${loggedProfile.name} para ${sec} (${target?.name || ''}).`
+        });
       } else {
-        chat.agentId = null; chat.status = "waiting"; chat.waitingSeconds = 0;
-        chat.messages.push({ from: "system", text: `🔔 Devolvido para a Central de Espera (${sec}).`, time: nowTime() });
+        await sb.from('chats').update({ sector: sec, agent_id: null, helper_id: null, status: 'waiting', waiting_since: new Date().toISOString() }).eq('id', chat.id);
+        await sb.from('messages').insert({
+          chat_id: chat.id, sender_type: 'system', delivery_status: 'sent',
+          body: `🔔 Devolvido por ${loggedProfile.name} para a Central de Espera (${sec}).`
+        });
       }
-      closeModal("modalTransfer"); updateTopAlertsUI(); renderChatList(); renderActiveChat(true);
+
+      closeModal('modalTransfer');
+      await loadAllData();
+      if (loggedProfile.role === 'agent' && agId !== loggedProfile.id) selectedChatId = null;
+      renderApp();
     }
 
-    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) {
-      document.getElementById(id).classList.remove("open");
+      document.getElementById(id).classList.remove('open');
       setTimeout(() => focusComposer(true), 20);
     }
-
-    initLogin();
   </script>
 </body>
 </html>
