@@ -115,7 +115,6 @@
     .pill-amber { background: #fef3c7; color: #92400e; }
     .pill-red { background: #fee2e2; color: #991b1b; }
     .pill-blue { background: #dbeafe; color: #1e40af; }
-    .pill-purple { background: #ede9fe; color: #5b21b6; }
 
     .stores-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
     .store-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 8px; }
@@ -146,7 +145,6 @@
     .chat-item:hover { background: #f8fafc; }
     .chat-item.active { background: #ecfdf5; border-left: 4px solid var(--primary); }
     .chat-item.has-unread { background: #f0fdf4; }
-    /* COR DIFERENTE PARA ATENDIMENTO DE AJUDA/COBERTURA */
     .chat-item.is-help-chat { background: var(--help-bg); border-left: 4px solid #3b82f6; }
     .chat-item.archived { opacity: 0.68; }
 
@@ -209,7 +207,6 @@
     .msg-body { white-space: pre-wrap; }
     .msg.client { align-self: flex-start; background: #fff; border-top-left-radius: 2px; }
     .msg.agent { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 2px; }
-    /* MENSAGEM TROCADA DURANTE AJUDA DE ALMOÇO FICA COM COR DIFERENTE PARA O DONO VER O QUE ACONTECEU */
     .msg.help-msg { background: #dbeafe !important; border: 1px solid #93c5fd; }
     .msg.help-client-msg { background: #eff6ff !important; border: 1px solid #bfdbfe; }
     .msg.ia { align-self: flex-end; background: #fef3c7; border: 1px solid #fde68a; border-top-right-radius: 2px; }
@@ -332,6 +329,7 @@
     <div class="brand">
       💬 Central WhatsApp
       <span id="headerRoleBadge" class="role-badge role-agent">...</span>
+      <button id="btnHeaderEmergency" class="btn-top emergency hidden" onclick="openEmergencyModal()">🚨 Emergência</button>
     </div>
     <div class="top-controls" id="topControls"></div>
   </header>
@@ -407,7 +405,7 @@
     </div>
   </div>
 
-  <!-- ====== MODAL: STATUS DO ATENDENTE (NORMAL / ALMOÇO-PAUSA) ====== -->
+  <!-- ====== MODAL: STATUS DO ATENDENTE ====== -->
   <div class="modal-backdrop" id="modalAgentStatus">
     <div class="modal">
       <div class="modal-head">
@@ -537,7 +535,7 @@
     let systemSettings = {
       queueAlertMinutes: 5,
       aiDelayMs: 5000,
-      awayCooldownMs: 15 * 60 * 1000, // 15 minutos sem repetir aviso de almoço/fora de horário
+      awayCooldownMs: 15 * 60 * 1000,
       soundMuted: false,
       isHolidayToday: false,
       watchdogMode: "websocket_telegram",
@@ -569,7 +567,6 @@
       }
     };
 
-    // APENAS 2 MODOS DO ATENDENTE: 'online' (manual/humano) | 'lunch' (almoço/pausa com retorno) | 'offline'
     const users = [
       { id: 0, role: "gestor", name: "Hugo (Gestor)", pass: "admin" },
       { id: 1, role: "agent", name: "Carlos", pass: "1234", sector: "Vendas", status: "online", autoOfflineTime: "18:00", returnTime: "" },
@@ -580,7 +577,6 @@
       { id: 6, role: "agent", name: "Juliana", pass: "1234", sector: "Financeiro", status: "offline", autoOfflineTime: "18:00", returnTime: "" }
     ];
 
-    // LOJAS REAIS COM LINKS, HORÁRIOS E RESPOSTAS DO MENU 1 A 5
     let stores = [
       {
         id: "loja1",
@@ -638,13 +634,10 @@
       "Você pode ver todas as opções no nosso catálogo:\nhttps://www.mundocarol.com.br/pagina/catalogo-cestaskit.html 🎁"
     ];
 
-    // Contadores extras para o Relatório do Dia (ajudas feitas, etc.)
     let dailyHelpLogs = [
       { agentId: 1, clientName: "Cliente Exemplo Manhã", storeId: "loja1", time: "10:15" }
     ];
 
-    // status: 'waiting' | 'waiting_help' | 'active' | 'archived'
-    // isOutOfHoursAI: true se estiver no atendimento fora de horário (para responder menu 1 a 5!)
     let chats = [
       {
         id: 105, clientName: "Lucas Mendes", clientPhone: "(11) 97700-1212",
@@ -681,7 +674,7 @@
       {
         id: 106, clientName: "Renata Gomes", clientPhone: "(11) 96111-2200",
         storeId: "loja1", chipId: "c1", sector: "Vendas", agentId: 2, helperId: null,
-        status: "waiting_help", // Mariana está em Almoço/Pausa e cliente chamou!
+        status: "waiting_help",
         lastTime: "12:20", waitingSeconds: 180, unreadCount: 1,
         ignorePending: false, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
         messages: [
@@ -713,11 +706,24 @@
     ];
 
     let loggedUser = null;
-    let gestorTab = "dashboard"; // 'dashboard' | 'report' | 'chats'
+    let gestorTab = "dashboard";
     let activeFilter = "todos";
     let gestorAgentFilter = "todos";
     let selectedChatId = null;
     let lastBeepTimestamp = 0;
+
+    // ====== FOCO AUTOMÁTICO NO CAMPO DE MENSAGEM ======
+    function focusComposer(force = false) {
+      if (document.querySelector(".modal-backdrop.open")) return;
+      if (!force) {
+        const active = document.activeElement;
+        if (active && active.id !== "msgInput" && (active.id === "searchInput" || active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
+          return;
+        }
+      }
+      const inp = document.getElementById("msgInput");
+      if (inp) inp.focus();
+    }
 
     // ====== ÁUDIO / BEEP ======
     function playAlertBeep() {
@@ -786,6 +792,10 @@
       activeFilter = "todos";
       gestorAgentFilter = "todos";
       if (loggedUser.role === "gestor") gestorTab = "dashboard";
+      else {
+        const firstMine = chats.find(c => c.agentId === loggedUser.id && c.status === "active");
+        if (firstMine) selectedChatId = firstMine.id;
+      }
       renderApp();
     }
 
@@ -795,7 +805,7 @@
       document.getElementById("loginScreen").style.display = "flex";
     }
 
-    // ====== UTILITÁRIOS & HORÁRIOS OFICIAIS ======
+    // ====== UTILITÁRIOS & HORÁRIOS ======
     function escapeHtml(str) {
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
@@ -840,9 +850,8 @@
       return clientProfiles[phone];
     }
 
-    // Cálculo exato do próximo retorno (Ter-Sex 07:30-18:00 | Seg/Sáb/Feriado 08:30-14:00 | Dom Fechado)
     function getNextOpeningText(now = new Date()) {
-      const day = now.getDay(); // 0=Dom, 1=Seg, 2=Ter, 3=Qua, 4=Qui, 5=Sex, 6=Sab
+      const day = now.getDay();
       const hm = now.getHours() * 60 + now.getMinutes();
 
       if (systemSettings.isHolidayToday) {
@@ -852,7 +861,6 @@
         if ((day === 1 || day === 6) && hm < 8 * 60 + 30) return "hoje às 08:30";
       }
 
-      // Próximo dia útil (se hoje é Sábado depois das 14h ou Domingo, próximo dia aberto é Segunda 08:30!)
       const nextDay = (day + 1) % 7;
       if (nextDay === 0) return "na segunda-feira às 08:30";
       if (nextDay === 1 || nextDay === 6) return "amanhã às 08:30";
@@ -860,15 +868,10 @@
     }
 
     function isOverdue(chat) { return chat.waitingSeconds >= systemSettings.queueAlertMinutes * 60; }
-
-    function isWaitingInQueue(chat) {
-      return chat.status === "waiting" || chat.status === "waiting_help";
-    }
-
+    function isWaitingInQueue(chat) { return chat.status === "waiting" || chat.status === "waiting_help"; }
     function getWaitingChats() {
       return chats.filter(isWaitingInQueue).sort((a, b) => b.waitingSeconds - a.waitingSeconds);
     }
-
     function isWaitingReply(chat) {
       if (chat.status === "archived" || chat.ignorePending) return false;
       for (let i = chat.messages.length - 1; i >= 0; i--) {
@@ -879,7 +882,6 @@
       }
       return false;
     }
-
     function getVisibleOverdueChats() {
       return chats.filter(c => {
         if (c.status === "archived") return false;
@@ -888,7 +890,6 @@
         return needsReply && isOverdue(c);
       });
     }
-
     function getEarliestLunchReturn() {
       const lunchAgents = users.filter(u => u.role === "agent" && u.status === "lunch" && u.returnTime);
       if (lunchAgents.length === 0) return "em breve";
@@ -917,17 +918,19 @@
     // ====== RENDER PRINCIPAL ======
     function renderApp() {
       const badge = document.getElementById("headerRoleBadge");
+      const btnEmerg = document.getElementById("btnHeaderEmergency");
       const top = document.getElementById("topControls");
       const gestorView = document.getElementById("gestorView");
       const chatView = document.getElementById("chatView");
 
+      btnEmerg.classList.remove("hidden"); // Visível logo à direita do nome para Gestor E Atendentes!
+
       if (loggedUser.role === "gestor") {
         badge.className = "role-badge role-gestor";
-        badge.textContent = "👑 GESTOR";
+        badge.textContent = `👑 ${loggedUser.name}`;
         top.innerHTML = `
           <span id="overdueBalloonTop" class="overdue-balloon ok">✓ 0 atrasadas</span>
           <button id="btnQueueTop" class="btn-top" onclick="openQueueModal()">🔔 Espera (0)</button>
-          <button class="btn-top emergency" onclick="openEmergencyModal()">🚨 Emergência</button>
           <button class="btn-top ${gestorTab === "dashboard" ? "active-tab" : ""}" onclick="switchGestorTab('dashboard')">📊 Painel & Lojas</button>
           <button class="btn-top ${gestorTab === "report" ? "active-tab" : ""}" onclick="switchGestorTab('report')">📈 Relatório do Dia</button>
           <button class="btn-top ${gestorTab === "chats" ? "active-tab" : ""}" onclick="switchGestorTab('chats')">💬 Todos os Chats</button>
@@ -966,18 +969,18 @@
 
     function switchGestorTab(tab) { gestorTab = tab; renderApp(); }
 
-    // ====== STATUS DO ATENDENTE (APENAS NORMAL OU ALMOÇO/PAUSA) ======
+    // ====== STATUS DO ATENDENTE ======
     function openAgentStatusModal() {
       const st = loggedUser.status;
       document.getElementById("agentStatusBody").innerHTML = `
-        <p style="font-size:12.5px;color:var(--muted);">Escolha seu status atual (sem IA quando houver colegas atendendo):</p>
+        <p style="font-size:12.5px;color:var(--muted);">Escolha seu status atual:</p>
         <div class="mode-option ${st === "online" ? "selected" : ""}" onclick="setAgentStatus('online')">
           <strong>🟢 Atendendo (Normal)</strong>
-          <span>Atendimento humano normal. Se eu estava em almoço, meus clientes cobertos por colegas voltam para mim!</span>
+          <span>Atendimento humano normal. Clientes cobertos no almoço voltam para mim automaticamente!</span>
         </div>
         <div class="mode-option ${st === "lunch" ? "selected" : ""}" onclick="setAgentStatus('lunch')">
           <strong>🍽️ Almoço / Pausa</strong>
-          <span>Meus clientes que chamarem vão para a Espera como pedido de Ajuda para um colega online cobrir até eu voltar (ou a IA avisa minha volta se todos estiverem em pausa).</span>
+          <span>Meus clientes vão para a Espera como Ajuda para colegas online cobrirem (ou IA avisa minha volta se todos estiverem em pausa).</span>
         </div>
         <div class="field" style="${loggedUser.status === "lunch" ? "" : "display:none;"}">
           <label>Horário que você volta do almoço/pausa:</label>
@@ -997,15 +1000,11 @@
       loggedUser.status = newStatus;
       if (newStatus === "lunch" && !loggedUser.returnTime) loggedUser.returnTime = "13:30";
 
-      // SE VOLTOU DO ALMOÇO PARA ATENDENDO NORMAL:
       if (prev === "lunch" && newStatus === "online") {
         let returnedCount = 0;
         chats.forEach(c => {
           if (c.agentId === loggedUser.id) {
-            if (c.status === "waiting_help") {
-              c.status = "active";
-              returnedCount++;
-            }
+            if (c.status === "waiting_help") { c.status = "active"; returnedCount++; }
             if (c.helperId) {
               const helper = getUser(c.helperId);
               c.messages.push({
@@ -1019,10 +1018,9 @@
           }
         });
         if (returnedCount > 0) {
-          alert(`🟢 Bem-vindo(a) de volta, ${loggedUser.name}!\n\n${returnedCount} atendimento(s) que estavam em pausa/cobertura voltaram automaticamente para você (com a conversa dos colegas destacada em azul).`);
+          alert(`🟢 Bem-vindo(a) de volta, ${loggedUser.name}!\n\n${returnedCount} atendimento(s) que estavam em pausa/cobertura voltaram automaticamente para você!`);
         }
       }
-
       renderApp();
       openAgentStatusModal();
     }
@@ -1037,6 +1035,7 @@
       document.getElementById("newContactName").value = "";
       updateNewContactStores();
       openModal("modalNewContact");
+      setTimeout(() => document.getElementById("newContactPhone").focus(), 50);
     }
 
     function updateNewContactStores() {
@@ -1055,27 +1054,17 @@
       const name = document.getElementById("newContactName").value.trim() || phone;
       const chipId = document.getElementById("newContactChip").value;
       const storeId = document.getElementById("newContactStore").value;
-
       if (!phone) { alert("Digite o telefone do contato."); return; }
 
-      // Verifica se já existe conversa aberta com o mesmo telefone na mesma loja
       let existing = chats.find(c => c.clientPhone === phone && c.storeId === storeId && c.status !== "archived");
       if (!existing) {
         existing = {
-          id: Date.now(),
-          clientName: name,
-          clientPhone: phone,
-          storeId, chipId,
+          id: Date.now(), clientName: name, clientPhone: phone, storeId, chipId,
           sector: loggedUser.role === "agent" ? loggedUser.sector : "Vendas",
-          agentId: loggedUser.role === "agent" ? loggedUser.id : 1,
-          helperId: null,
-          status: "active",
-          lastTime: nowTime(),
-          waitingSeconds: 0, unreadCount: 0, ignorePending: true, aiTyping: false,
-          lastAwayNoticeAt: 0, isOutOfHoursAI: false,
-          messages: [
-            { from: "system", text: `📲 Conversa iniciada por ${loggedUser.name} via + Novo Contato (${getStore(storeId).name}).`, time: nowTime() }
-          ]
+          agentId: loggedUser.role === "agent" ? loggedUser.id : 1, helperId: null,
+          status: "active", lastTime: nowTime(), waitingSeconds: 0, unreadCount: 0,
+          ignorePending: true, aiTyping: false, lastAwayNoticeAt: 0, isOutOfHoursAI: false,
+          messages: [{ from: "system", text: `📲 Conversa iniciada por ${loggedUser.name} via + Novo Contato (${getStore(storeId).name}).`, time: nowTime() }]
         };
         chats.unshift(existing);
       }
@@ -1084,11 +1073,11 @@
       closeModal("modalNewContact");
       if (loggedUser.role === "gestor") gestorTab = "chats";
       renderApp();
-      setTimeout(() => { const inp = document.getElementById("msgInput"); if (inp) inp.focus(); }, 100);
+      setTimeout(() => focusComposer(true), 40);
     }
 
     // ====== BOTÃO 🚨 EMERGÊNCIA ======
-    let emergencyMode = "waiting"; // 'waiting' | 'overdue10'
+    let emergencyMode = "waiting";
     function openEmergencyModal() {
       emergencyMode = "waiting";
       renderEmergencyModal();
@@ -1096,15 +1085,22 @@
     }
 
     function getEmergencyTargets() {
-      if (emergencyMode === "waiting") {
-        return getWaitingChats();
-      }
-      // Mais de 10 minutos (600s) sem resposta que NÃO estão na espera
-      return chats.filter(c => c.status === "active" && isWaitingReply(c) && c.waitingSeconds >= 600);
+      if (emergencyMode === "waiting") return getWaitingChats();
+      return chats.filter(c => {
+        if (c.status !== "active" || !isWaitingReply(c) || c.waitingSeconds < 600) return false;
+        if (loggedUser.role === "agent") return c.agentId === loggedUser.id || c.helperId === loggedUser.id;
+        return true;
+      });
     }
 
     function renderEmergencyModal() {
       const targets = getEmergencyTargets();
+      const overdueCount = chats.filter(c => {
+        if (c.status !== "active" || !isWaitingReply(c) || c.waitingSeconds < 600) return false;
+        if (loggedUser.role === "agent") return c.agentId === loggedUser.id || c.helperId === loggedUser.id;
+        return true;
+      }).length;
+
       const defaultMsg = emergencyMode === "waiting"
         ? "Olá! Obrigado por aguardar 😊 Estamos com muitos atendimentos simultâneos no momento, mas já já vamos te atender.\n\nSe quiser ir adiantando e vendo nossas opções, acesse nosso catálogo:\n{link_catalogo}"
         : "Olá! Nosso servidor de atendimento está um pouco lento no momento, mas já estamos normalizando. Vamos apenas reiniciar rapidamente o sistema e já voltamos a falar com você.\n\nMuito obrigado por aguardar! 🙏";
@@ -1115,7 +1111,7 @@
             🔔 Na Espera (${getWaitingChats().length})
           </button>
           <button class="emerg-tab-btn ${emergencyMode === "overdue10" ? "active" : ""}" onclick="emergencyMode='overdue10'; renderEmergencyModal();">
-            ⏰ +10 min Sem Resposta (${chats.filter(c => c.status === "active" && isWaitingReply(c) && c.waitingSeconds >= 600).length})
+            ⏰ +10 min Sem Resposta (${overdueCount})
           </button>
         </div>
 
@@ -1140,8 +1136,7 @@
                       <span style="color:#dc2626;margin-left:auto;font-size:11px;">⏱️ ${formatWaitShort(c.waitingSeconds)}</span>
                     </label>
                   `;
-                }).join("")
-            }
+                }).join("")}
           </div>
         </div>
 
@@ -1169,8 +1164,8 @@
         const finalMsg = rawText.replace(/\{link_catalogo\}/g, st.catalogUrl || "nosso site");
         chat.messages.push({
           from: "agent",
-          senderName: "🚨 Aviso Emergência (Gestor)",
-          isGestorSilent: true, // NÃO tira da espera e NÃO altera pendência!
+          senderName: `🚨 Aviso Emergência (${loggedUser.name})`,
+          isGestorSilent: true,
           text: finalMsg,
           time: nowTime()
         });
@@ -1179,9 +1174,10 @@
       closeModal("modalEmergency");
       alert(`🚨 Mensagem de emergência enviada para ${checkedIds.length} cliente(s)!\n\nNinguém foi removido da Espera nem perdeu prioridade.`);
       renderApp();
+      setTimeout(() => focusComposer(true), 40);
     }
 
-    // ====== CENTRAL DE ESPERA (INCLUINDO PEDIDOS DE AJUDA DO ALMOÇO!) ======
+    // ====== CENTRAL DE ESPERA ======
     function openQueueModal() { renderQueueModal(); openModal("modalQueue"); }
 
     function renderQueueModal() {
@@ -1240,12 +1236,11 @@
                       : `<button class="btn-sm btn-primary-sm" style="padding:9px 14px;" onclick="pullFromQueue(${c.id})">✋ Puxar</button>`}
                 </div>
               `;
-            }).join("")
-        }
+            }).join("")}
       `;
     }
 
-    function gestorViewWaitingChat(chatId) { selectedChatId = chatId; closeModal("modalQueue"); gestorTab = "chats"; renderApp(); }
+    function gestorViewWaitingChat(chatId) { selectedChatId = chatId; closeModal("modalQueue"); gestorTab = "chats"; renderApp(); setTimeout(() => focusComposer(true), 40); }
 
     function pullFromQueue(chatId) {
       const chat = chats.find(c => c.id === chatId);
@@ -1259,9 +1254,9 @@
       selectedChatId = chat.id;
       closeModal("modalQueue");
       renderApp();
+      setTimeout(() => focusComposer(true), 40);
     }
 
-    // COBERTURA TEMPORÁRIA DE ALMOÇO (NÃO MUDA DONO!)
     function helpFromQueue(chatId) {
       const chat = chats.find(c => c.id === chatId);
       if (!chat) return;
@@ -1278,6 +1273,7 @@
       selectedChatId = chat.id;
       closeModal("modalQueue");
       renderApp();
+      setTimeout(() => focusComposer(true), 40);
     }
 
     function fastForwardWait() {
@@ -1296,7 +1292,7 @@
       renderQueueModal();
     }
 
-    // ====== SIMULADOR DE CLIENTE NOVO (ABERTO vs ALMOÇO TODOS vs FORA DO HORÁRIO) ======
+    // ====== SIMULADOR DE CLIENTE NOVO ======
     function openSimModal() {
       const connectedChips = chips.filter(ch => ch.status === "conectado");
       document.getElementById("simChipSelect").innerHTML = connectedChips.map(ch =>
@@ -1330,13 +1326,11 @@
       const lunchAgents = users.filter(u => u.role === "agent" && u.status === "lunch");
 
       const newChat = {
-        id: Date.now(),
-        clientName,
+        id: Date.now(), clientName,
         clientPhone: "(11) 9" + Math.floor(1000 + Math.random() * 8999) + "-" + Math.floor(1000 + Math.random() * 8999),
         storeId, chipId, sector: "Aguardando", agentId: null, helperId: null,
-        status: "waiting",
-        lastTime: nowTime(), waitingSeconds: 0, unreadCount: 1, ignorePending: false,
-        aiTyping: true, lastAwayNoticeAt: 0, isOutOfHoursAI: (clockMode === "closed"),
+        status: "waiting", lastTime: nowTime(), waitingSeconds: 0, unreadCount: 1,
+        ignorePending: false, aiTyping: true, lastAwayNoticeAt: 0, isOutOfHoursAI: (clockMode === "closed"),
         messages: [{ from: "client", text: qText, time: nowTime() }]
       };
 
@@ -1348,14 +1342,11 @@
 
       setTimeout(() => {
         newChat.aiTyping = false;
-
         if (clockMode === "closed") {
-          // FORA DO HORÁRIO -> IA COM MENU 1 A 5 + LINKS REAIS + TRAVA 15 MIN
           const nextOpen = getNextOpeningText();
           newChat.lastAwayNoticeAt = Date.now();
           newChat.messages.push({
-            from: "ia",
-            senderName: `🤖 IA Plantão (${st.name})`,
+            from: "ia", senderName: `🤖 IA Plantão (${st.name})`,
             text:
               `Olá ${getGreeting()}! No momento estamos fora do horário de atendimento da *${st.name}* (retornamos *${nextOpen}*). Deixe seu recado ou dúvida que retornamos bem rapidinho quando voltarmos!\n\n` +
               `Estou preparada aqui para te auxiliar em muitas dúvidas frequentes. Digite o *número* da opção ou escreva o que precisa:\n` +
@@ -1367,30 +1358,23 @@
             time: nowTime()
           });
         } else if (activeAgents.length > 0) {
-          // HORÁRIO NORMAL COM ATENDENTE ONLINE -> RECEPÇÃO + CENTRAL DE ESPERA
           const welcome = (chip ? chip.welcomeMsg : `Oi {saudacao}, somos da ${st.name}!`).replace("{saudacao}", getGreeting());
-          newChat.messages.push({
-            from: "ia", senderName: `Recepção (${chip ? chip.phone : st.name})`, text: welcome, time: nowTime()
-          });
+          newChat.messages.push({ from: "ia", senderName: `Recepção (${chip ? chip.phone : st.name})`, text: welcome, time: nowTime() });
         } else if (lunchAgents.length > 0) {
-          // TODOS EM ALMOÇO / PAUSA -> IA AVISA RETORNO MAIS PRÓXIMO (SEM MENU 1-5 + TRAVA 15 MIN)
           const earliest = getEarliestLunchReturn();
           newChat.lastAwayNoticeAt = Date.now();
           newChat.messages.push({
-            from: "ia",
-            senderName: `🤖 IA Almoço (${st.name})`,
+            from: "ia", senderName: `🤖 IA Almoço (${st.name})`,
             text: `Olá ${getGreeting()}! Todos os nossos atendentes nesse momento estão em horário de almoço/pausa, com previsão de volta a partir das *${earliest}*.\n\nDeixe aqui sua dúvida ou informação que, quando o atendente voltar, vai te responder bem rapidinho! 😊`,
             time: nowTime()
           });
         } else {
-          // TODOS OFFLINE NO HORÁRIO
           newChat.messages.push({
             from: "ia", senderName: `🤖 IA (${st.name})`,
             text: `Olá ${getGreeting()}! No momento não há atendentes disponíveis. Deixe sua mensagem que retornaremos em breve!`,
             time: nowTime()
           });
         }
-
         updateTopAlertsUI();
         if (document.getElementById("modalQueue").classList.contains("open")) renderQueueModal();
         if (selectedChatId === newChat.id) renderActiveChat();
@@ -1398,7 +1382,6 @@
       }, systemSettings.aiDelayMs);
     }
 
-    // SIMULAR NOVA MENSAGEM DO CLIENTE DENTRO DO CHAT (TESTA MENU 1-5, TRAVA 15 MIN E AJUDA DE ALMOÇO)
     function simulateClientReplyInChat(chatId) {
       const chat = chats.find(c => c.id === chatId);
       const sample = chat.isOutOfHoursAI ? "1" : "Oi, consegue confirmar para mim?";
@@ -1408,7 +1391,7 @@
           : "Digite a mensagem simulada do cliente:",
         sample
       );
-      if (!txt) return;
+      if (!txt) { focusComposer(true); return; }
 
       chat.ignorePending = false;
       chat.waitingSeconds = 0;
@@ -1422,21 +1405,13 @@
       const st = getStore(chat.storeId);
       const activeAgents = users.filter(u => u.role === "agent" && u.status === "online");
 
-      // CASO 1: Dono está em almoço e existe colega online -> vai pra Espera como AJUDA!
       if (owner && owner.status === "lunch" && activeAgents.length > 0 && !chat.helperId) {
         chat.status = "waiting_help";
-        chat.messages.push({
-          from: "system",
-          text: `🍽️ ${owner.name} está em almoço/pausa. Pedido de ajuda enviado para a Central de Espera!`,
-          time: nowTime()
-        });
-        updateTopAlertsUI();
-        renderChatList();
-        renderActiveChat();
+        chat.messages.push({ from: "system", text: `🍽️ ${owner.name} está em almoço/pausa. Pedido de ajuda enviado para a Central de Espera!`, time: nowTime() });
+        updateTopAlertsUI(); renderChatList(); renderActiveChat();
         return;
       }
 
-      // CASO 2: Chat fora do horário -> IA responde opções 1 a 5 (ou ignora se já avisou há < 15 min)
       if (chat.isOutOfHoursAI) {
         const clean = txt.trim().toLowerCase();
         const isMenuPick = ["1","2","3","4","5"].includes(clean) || clean.includes("catalogo") || clean.includes("pedido") || clean.includes("entrega") || clean.includes("horario");
@@ -1462,15 +1437,13 @@
             }
             chat.messages.push({ from: "ia", senderName: `🤖 IA Plantão (${st.name})`, text: reply, time: nowTime() });
             chat.waitingSeconds = 0;
-            updateTopAlertsUI();
-            renderChatList();
+            updateTopAlertsUI(); renderChatList();
             if (selectedChatId === chat.id) renderActiveChat();
           }, systemSettings.aiDelayMs);
           return;
         }
       }
 
-      // CASO 3: Todos em almoço (trava de 15 min!)
       if (activeAgents.length === 0 && users.some(u => u.role === "agent" && u.status === "lunch")) {
         const canSend = (Date.now() - (chat.lastAwayNoticeAt || 0)) >= systemSettings.awayCooldownMs;
         if (canSend) {
@@ -1491,12 +1464,10 @@
         }
       }
 
-      updateTopAlertsUI();
-      renderChatList();
-      renderActiveChat();
+      updateTopAlertsUI(); renderChatList(); renderActiveChat();
     }
 
-    // ====== PAINEL DO GESTOR & RELATÓRIO DO DIA ======
+    // ====== PAINEL DO GESTOR ======
     function renderGestorDashboard() {
       const agentsOnly = users.filter(u => u.role === "agent");
       const onlineCount = agentsOnly.filter(a => a.status === "online").length;
@@ -1633,7 +1604,7 @@
       `;
     }
 
-    // ====== RELATÓRIO COMPLETO DO DIA (GESTOR) ======
+    // ====== RELATÓRIO COMPLETO DO DIA ======
     function renderGestorReport() {
       const agentsOnly = users.filter(u => u.role === "agent");
       const totalToday = chats.length;
@@ -1650,9 +1621,7 @@
         </div>
 
         <div class="section-card">
-          <div class="section-header">
-            <h2>🏆 Produtividade por Vendedor (Clientes Atendidos no Dia)</h2>
-          </div>
+          <div class="section-header"><h2>🏆 Produtividade por Vendedor (Clientes Atendidos no Dia)</h2></div>
           <table>
             <thead>
               <tr><th>Vendedor / Atendente</th><th>Setor</th><th>Total Clientes Atendidos</th><th>Em Andamento</th><th>Finalizados</th><th>Ajudas no Almoço 🤝</th><th>Ação</th></tr>
@@ -1680,9 +1649,7 @@
         </div>
 
         <div class="section-card">
-          <div class="section-header">
-            <h2>📋 Relatório Completo de Cada Atendimento do Dia</h2>
-          </div>
+          <div class="section-header"><h2>📋 Relatório Completo de Cada Atendimento do Dia</h2></div>
           <table>
             <thead>
               <tr><th>Última Interação</th><th>Cliente</th><th>Empresa / Chip</th><th>Vendedor</th><th>Msgs</th><th>Status</th><th>Auditoria</th></tr>
@@ -1701,10 +1668,7 @@
                       <span class="tag" style="background:${st.bg};color:${st.color}">${escapeHtml(st.name)}</span><br/>
                       <small style="color:#64748b;">${chip ? escapeHtml(chip.phone) : "—"}</small>
                     </td>
-                    <td>
-                      ${ag ? escapeHtml(ag.name) : "—"}
-                      ${hp ? `<br><span class="pill pill-blue">🤝 Ajuda: ${escapeHtml(hp.name)}</span>` : ""}
-                    </td>
+                    <td>${ag ? escapeHtml(ag.name) : "—"}${hp ? `<br><span class="pill pill-blue">🤝 Ajuda: ${escapeHtml(hp.name)}</span>` : ""}</td>
                     <td>${c.messages.length}</td>
                     <td>
                       ${c.status === "archived"
@@ -1847,7 +1811,6 @@
       const q = document.getElementById("searchInput").value.toLowerCase();
       const visible = chats.filter(c => {
         if (loggedUser.role === "agent") {
-          // Atendente vê: os seus próprios (ativos/finalizados se filtrar) + os que ele está AJUDANDO no momento!
           const isMine = c.agentId === loggedUser.id && c.status !== "waiting_help";
           const isHelping = c.helperId === loggedUser.id && c.status === "active";
           if (!isMine && !isHelping) return false;
@@ -1858,7 +1821,7 @@
         if (activeFilter === "archived") {
           if (c.status !== "archived") return false;
         } else if (c.status === "archived" && loggedUser.role === "agent") {
-          return false; // Mantém lista do atendente limpa só com abertos, salvo na aba Finalizados
+          return false;
         }
 
         const prof = getClientProfile(c.clientPhone);
@@ -1933,10 +1896,10 @@
       const chat = chats.find(c => c.id === id);
       if (chat && loggedUser.role !== "gestor") chat.unreadCount = 0;
       renderChatList();
-      renderActiveChat();
+      renderActiveChat(true);
     }
 
-    function renderActiveChat() {
+    function renderActiveChat(shouldForceFocus = false) {
       const area = document.getElementById("chatArea");
       const chat = chats.find(c => c.id === selectedChatId);
       if (!chat) {
@@ -1998,7 +1961,7 @@
           </div>
         ` : ""}
 
-        <div class="messages" id="messagesBox">
+        <div class="messages" id="messagesBox" onclick="if(window.getSelection().toString()==='') focusComposer(true)">
           ${chat.messages.map(m => {
             if (m.from === "system") return `<div class="msg system">${escapeHtml(m.text)}</div>`;
             const helpClass = m.isHelpMsg ? (m.from === "client" ? "help-client-msg" : "help-msg") : "";
@@ -2045,26 +2008,21 @@
       `;
       const box = document.getElementById("messagesBox");
       box.scrollTop = box.scrollHeight;
+      focusComposer(shouldForceFocus);
     }
 
     function archiveChat(chatId) {
       const chat = chats.find(c => c.id === chatId);
-      chat.status = "archived";
-      chat.helperId = null;
-      chat.ignorePending = true;
-      chat.waitingSeconds = 0;
+      chat.status = "archived"; chat.helperId = null; chat.ignorePending = true; chat.waitingSeconds = 0;
       chat.messages.push({ from: "system", text: `✓ Atendimento finalizado por ${loggedUser.name}.`, time: nowTime() });
-      updateTopAlertsUI();
-      renderChatList();
-      renderActiveChat();
+      updateTopAlertsUI(); renderChatList(); renderActiveChat();
     }
 
     function reopenChat(chatId) {
       const chat = chats.find(c => c.id === chatId);
       chat.status = "active";
       chat.messages.push({ from: "system", text: `↩️ Atendimento reaberto por ${loggedUser.name}.`, time: nowTime() });
-      renderChatList();
-      renderActiveChat();
+      renderChatList(); renderActiveChat(true);
     }
 
     // ====== EDITAR NOME + TAG DO CLIENTE ======
@@ -2122,10 +2080,10 @@
       if (newName) chats.forEach(c => { if (c.clientPhone === chat.clientPhone) c.clientName = newName; });
       const prof = getClientProfile(chat.clientPhone);
       prof.tagText = newTag; prof.tagColor = tempTagColor;
-      closeModal("modalEditClientName"); renderChatList(); renderActiveChat();
+      closeModal("modalEditClientName"); renderChatList(); renderActiveChat(true);
     }
 
-    // ====== SOBRE O CLIENTE (COMENTÁRIOS REORDENÁVEIS) ======
+    // ====== SOBRE O CLIENTE ======
     function openClientInfoModal(chatId) {
       const chat = chats.find(c => c.id === chatId);
       document.getElementById("clientInfoTitle").textContent = `👤 Sobre ${chat.clientName} (${chat.clientPhone})`;
@@ -2190,7 +2148,13 @@
     }
 
     // ====== EMOJIS & COMPOSER ======
-    function toggleEmojiPicker() { const pop = document.getElementById("emojiPopover"); if (pop) pop.classList.toggle("open"); }
+    function toggleEmojiPicker() {
+      const pop = document.getElementById("emojiPopover");
+      if (pop) {
+        pop.classList.toggle("open");
+        if (!pop.classList.contains("open")) focusComposer(true);
+      }
+    }
     function insertEmoji(em) {
       const inp = document.getElementById("msgInput"); if (!inp) return;
       const start = inp.selectionStart ?? inp.value.length, end = inp.selectionEnd ?? inp.value.length;
@@ -2202,16 +2166,16 @@
 
     function dismissPending(chatId) {
       const chat = chats.find(c => c.id === chatId);
-      if (!chat || !isWaitingReply(chat)) return;
+      if (!chat || !isWaitingReply(chat)) { focusComposer(true); return; }
       chat.ignorePending = true; chat.waitingSeconds = 0;
       chat.messages.push({ from: "system", text: `🕒 ${loggedUser.name} tirou a notificação de resposta atrasada.`, time: nowTime() });
-      updateTopAlertsUI(); renderChatList(); renderActiveChat();
+      updateTopAlertsUI(); renderChatList(); renderActiveChat(true);
     }
 
     function sendMessage(customText = null) {
       const input = document.getElementById("msgInput");
       const text = (customText !== null ? customText : input.value).trim();
-      if (!text) return;
+      if (!text) { focusComposer(true); return; }
       const chat = chats.find(c => c.id === selectedChatId);
       const pop = document.getElementById("emojiPopover");
       if (pop) pop.classList.remove("open");
@@ -2230,7 +2194,7 @@
       }
 
       if (customText === null) { input.value = ""; autoGrow(input); }
-      updateTopAlertsUI(); renderChatList(); renderActiveChat();
+      updateTopAlertsUI(); renderChatList(); renderActiveChat(true);
     }
 
     // ====== RESPOSTAS PRONTAS ======
@@ -2279,11 +2243,14 @@
         chat.agentId = null; chat.status = "waiting"; chat.waitingSeconds = 0;
         chat.messages.push({ from: "system", text: `🔔 Devolvido para a Central de Espera (${sec}).`, time: nowTime() });
       }
-      closeModal("modalTransfer"); updateTopAlertsUI(); renderChatList(); renderActiveChat();
+      closeModal("modalTransfer"); updateTopAlertsUI(); renderChatList(); renderActiveChat(true);
     }
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
-    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+      setTimeout(() => focusComposer(true), 20);
+    }
 
     initLogin();
   </script>
