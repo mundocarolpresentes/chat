@@ -83,7 +83,7 @@
     .btn-login { background: #0f62fe; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; }
     .login-error { color: #b91c1c; font-size: 12.5px; background: #fef2f2; border: 1px solid #fecaca; padding: 9px 12px; border-radius: 8px; display: none; }
 
-    /* HEADER LIMPO */
+    /* HEADER */
     header { height: 54px; background: var(--bg-header); color: #fff; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.15); z-index: 20; }
     .header-left { display: flex; align-items: center; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
@@ -132,15 +132,16 @@
     .pill-amber { background: #f59e0b; color: #111827; }
     .pill-red { background: #dc2626; color: #fff; }
     .pill-blue { background: #2563eb; color: #fff; }
-    .stores-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-    .store-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--bg-sub); display: flex; flex-direction: column; gap: 8px; }
+    .stores-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .store-box { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--bg-sub); display: flex; flex-direction: column; gap: 9px; }
     .store-box.inactive { opacity: 0.55; }
+    .store-box.closed-today { border-color: #ef4444; background: rgba(220,38,38,0.05); }
     .chip-stores-checks { display: flex; flex-direction: column; gap: 4px; }
     .chip-store-chk { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
 
-    /* SIDEBAR */
+    /* SIDEBAR MAIS LARGA (405px) + MENU 3 PONTINHOS */
     .chat-shell { flex: 1; display: flex; overflow: hidden; }
-    .sidebar { width: 350px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+    .sidebar { width: 405px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
     .sidebar-top { padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 9px; border-bottom: 1px solid var(--border); }
     .search-row { display: flex; gap: 8px; align-items: center; }
     .search-box { flex: 1; display: flex; align-items: center; gap: 7px; background: var(--bg-sub); border: 1px solid var(--border); border-radius: 99px; padding: 0 12px; height: 36px; }
@@ -164,10 +165,11 @@
     .gestor-agent-select { width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; background: var(--bg-sub); color: var(--text); outline: none; }
 
     .chat-list { flex: 1; overflow-y: auto; }
-    .chat-item { padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; gap: 11px; align-items: center; }
+    .chat-item { padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; gap: 11px; align-items: center; position: relative; }
     .chat-item:hover { background: var(--bg-hover); }
     .chat-item.active { background: var(--bg-active); border-left: 3px solid var(--accent); }
     .chat-item.is-help-chat { border-left: 3px solid #38bdf8; }
+    .chat-item.is-pinned { background: rgba(15, 98, 254, 0.04); }
 
     .avatar-wrap { position: relative; flex-shrink: 0; }
     .avatar { width: 42px; height: 42px; border-radius: 99px; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; color: #fff; }
@@ -186,6 +188,24 @@
     .chat-row-3 { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--muted); }
     .store-sub { font-weight: 600; }
     .overdue-hourglass { font-size: 12px; color: #ef4444; cursor: help; }
+
+    /* BOTÃO 3 PONTINHOS (⋮) E MENU CONTEXTUAL */
+    .btn-dots {
+      width: 24px; height: 24px; border-radius: 99px; border: none; background: transparent;
+      color: var(--muted); font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .btn-dots:hover { background: var(--border); color: var(--text); }
+    .chat-ctx-menu {
+      position: fixed; z-index: 95; background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,0.22); min-width: 200px;
+      padding: 6px; display: none; flex-direction: column; gap: 2px;
+    }
+    .chat-ctx-menu.open { display: flex; }
+    .ctx-item {
+      padding: 9px 12px; border: none; background: transparent; color: var(--text); text-align: left;
+      font-size: 13px; font-weight: 600; border-radius: 7px; display: flex; align-items: center; gap: 9px;
+    }
+    .ctx-item:hover { background: var(--bg-hover); }
 
     /* ÁREA DO CHAT */
     .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg-chat); min-width: 0; position: relative; }
@@ -283,6 +303,7 @@
     .lightbox-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.86); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; z-index: 120; padding: 20px; }
     .lightbox-backdrop.open { display: flex; }
     .lightbox-backdrop img { max-width: 92vw; max-height: 82vh; border-radius: 10px; }
+    .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   </style>
 </head>
 <body>
@@ -330,6 +351,9 @@
       <section class="chat-area" id="chatArea"><div class="empty-state">Selecione um atendimento para começar.</div></section>
     </div>
   </div>
+
+  <!-- MENU CONTEXTUAL DOS 3 PONTINHOS (⋮) -->
+  <div id="chatCtxMenu" class="chat-ctx-menu"></div>
 
   <div class="modal-backdrop" id="modalNewContact">
     <div class="modal">
@@ -381,7 +405,7 @@
 
   <div class="modal-backdrop" id="modalEditClientName">
     <div class="modal">
-      <div class="modal-head"><span>✏️ Editar Cliente & Tag</span><button class="modal-close" onclick="closeModal('modalEditClientName')">✕</button></div>
+      <div class="modal-head"><span>🏷️ Editar Cliente & Etiqueta</span><button class="modal-close" onclick="closeModal('modalEditClientName')">✕</button></div>
       <div class="modal-body" id="editClientNameBody"></div>
     </div>
   </div>
@@ -410,7 +434,7 @@
 
   <div class="modal-backdrop" id="modalEditStore">
     <div class="modal">
-      <div class="modal-head"><span id="modalEditTitle">⚙️ Configurar</span><button class="modal-close" onclick="closeModal('modalEditStore')">✕</button></div>
+      <div class="modal-head"><span id="modalEditTitle">⚙️ Configurar Loja & Horários</span><button class="modal-close" onclick="closeModal('modalEditStore')">✕</button></div>
       <div class="modal-body" id="editStoreBody"></div>
     </div>
   </div>
@@ -443,7 +467,7 @@
       renderHeader();
     }
 
-    // SOM EM SEGUNDO PLANO + NOTIFICAÇÃO WINDOWS
+    // SOM EM SEGUNDO PLANO + NOTIFICAÇÃO WINDOWS + FECHAR MENU ⋮
     let audioCtx = null;
     const baseTitle = 'Central Pro — Mundo Carol & MC Embalagens';
     let titleFlashTimer = null;
@@ -453,15 +477,17 @@
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
       } catch {}
-      if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission().catch(() => {});
-      }
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
     }
-    document.addEventListener('click', unlockAudioAndNotifications);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && titleFlashTimer) {
-        clearInterval(titleFlashTimer); titleFlashTimer = null; document.title = baseTitle;
+    document.addEventListener('click', (e) => {
+      unlockAudioAndNotifications();
+      const ctxMenu = document.getElementById('chatCtxMenu');
+      if (ctxMenu && !ctxMenu.contains(e.target) && !e.target.classList.contains('btn-dots')) {
+        ctxMenu.classList.remove('open');
       }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && titleFlashTimer) { clearInterval(titleFlashTimer); titleFlashTimer = null; document.title = baseTitle; }
     });
 
     function playIncomingMessageChime(senderName = 'Cliente', bodyText = '') {
@@ -483,10 +509,7 @@
       if (document.hidden) {
         if (!titleFlashTimer) {
           let toggle = false;
-          titleFlashTimer = setInterval(() => {
-            document.title = toggle ? `🔔 Nova mensagem! — ${senderName}` : baseTitle;
-            toggle = !toggle;
-          }, 900);
+          titleFlashTimer = setInterval(() => { document.title = toggle ? `🔔 Nova mensagem! — ${senderName}` : baseTitle; toggle = !toggle; }, 900);
         }
         if ('Notification' in window && Notification.permission === 'granted') {
           try {
@@ -536,6 +559,12 @@
       const inp = document.getElementById('msgInput');
       if (inp) inp.focus();
     }
+
+    function getTodayDateStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function isStoreClosedToday(st) { return st && st.closed_today_date === getTodayDateStr(); }
 
     function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function formatWhatsAppText(str) { return escapeHtml(str).replace(/\*(.+?)\*/g, '<strong>$1</strong>').replace(/_(.+?)_/g, '<em>$1</em>'); }
@@ -689,9 +718,7 @@
             if (msg.sender_type === 'client') {
               const cli = ch ? getClient(ch.client_phone) : { name: msg.sender_name || 'Cliente' };
               const isMineOrQueue = loggedProfile.role === 'gestor' || !ch || isWaitingInQueue(ch) || ch.agent_id === loggedProfile.id || ch.helper_id === loggedProfile.id;
-              if (isMineOrQueue && (document.hidden || msg.chat_id !== selectedChatId)) {
-                playIncomingMessageChime(cli.name, msg.body);
-              }
+              if (isMineOrQueue && (document.hidden || msg.chat_id !== selectedChatId)) playIncomingMessageChime(cli.name, msg.body);
             }
           } else if (payload.eventType === 'UPDATE' && msg.chat_id === selectedChatId) {
             const idx = selectedMessages.findIndex(m => m.id === msg.id);
@@ -715,6 +742,11 @@
             }
           }
           refreshVisibleViewsOnly();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, async () => {
+          const { data } = await sb.from('stores').select('*').order('id');
+          if (data) stores = data;
+          if (loggedProfile.role === 'gestor' && currentSection === 'dashboard') renderGestorDashboard();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
           const { data } = await sb.from('profiles').select('*').order('name');
@@ -914,7 +946,7 @@
     async function confirmArchiveChat() {
       const chatId = pendingCloseChatId; if (!chatId) return;
       closeModal('modalConfirmClose');
-      await sb.from('chats').update({ status: 'archived', helper_id: null, ignore_pending: true, unread_count: 0, archived_at: new Date().toISOString() }).eq('id', chatId);
+      await sb.from('chats').update({ status: 'archived', helper_id: null, ignore_pending: true, unread_count: 0, pinned: false, archived_at: new Date().toISOString() }).eq('id', chatId);
       await sb.from('messages').insert({ chat_id: chatId, sender_type: 'system', delivery_status: 'sent', body: `✓ Atendimento finalizado por ${loggedProfile.name}.` });
       if (selectedChatId === chatId) { selectedChatId = null; selectedMessages = []; }
       await loadAllData(); renderApp();
@@ -963,6 +995,7 @@
       sidebarTab = 'chats'; await loadAllData(); await selectChat(chatId); renderApp();
     }
 
+    // ====== PAINEL DO GESTOR (COM FECHAR LOJA HOJE + HORÁRIOS EDITÁVEIS) ======
     function renderGestorDashboard() {
       const agentsOnly = profiles.filter(u => u.role === 'agent');
       const onlineCount = agentsOnly.filter(a => a.status === 'online').length, lunchCount = agentsOnly.filter(a => a.status === 'lunch').length;
@@ -972,7 +1005,7 @@
           <div class="stat-card"><span class="label">Atendentes Ativos</span><strong class="num">${onlineCount} 🟢 <small style="font-size:14px;color:#f59e0b;">(${lunchCount} almoço)</small></strong></div>
           <div class="stat-card ${waitingQueue.length > 0 ? 'alert' : ''}"><span class="label">Na Espera</span><strong class="num">${waitingQueue.length}</strong></div>
           <div class="stat-card ${overdueAll.length > 0 ? 'alert' : ''}"><span class="label">Atrasadas Sem Resposta</span><strong class="num">${overdueAll.length}</strong></div>
-          <div class="stat-card"><span class="label">Tempo Alerta / Feriado</span><div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><input type="number" min="1" max="60" value="${systemSettings.queue_alert_minutes}" onchange="updateSetting('queue_alert_minutes', Number(this.value)||5)" style="width:55px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg-sub);color:var(--text);" /> min <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;"><input type="checkbox" ${systemSettings.is_holiday_today ? 'checked' : ''} onchange="updateSetting('is_holiday_today', this.checked)" /> Feriado</label></div></div>
+          <div class="stat-card"><span class="label">Tempo Alerta / Feriado</span><div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><input type="number" min="1" max="60" value="${systemSettings.queue_alert_minutes}" onchange="updateSetting('queue_alert_minutes', Number(this.value)||5)" style="width:55px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg-sub);color:var(--text);" /> min <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;"><input type="checkbox" ${systemSettings.is_holiday_today ? 'checked' : ''} onchange="updateSetting('is_holiday_today', this.checked)" /> Feriado Hoje</label></div></div>
         </div>
         <div class="section-card">
           <div class="section-header"><h2>👥 Equipe & Horário Automático Offline</h2></div>
@@ -981,8 +1014,30 @@
           </tbody></table>
         </div>
         <div class="section-card">
-          <div class="section-header"><h2>🏪 Lojas, Links Oficiais & Horários</h2></div>
-          <div class="stores-grid">${stores.map(s => `<div class="store-box ${s.active ? '' : 'inactive'}"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:13.5px;">${escapeHtml(s.name)}</strong><span class="pill ${s.active ? 'pill-green' : 'pill-gray'}">${s.active ? 'Ativa' : 'Inativa'}</span></div><div style="font-size:11.5px;color:var(--muted);word-break:break-all;"><strong>Catálogo:</strong> ${escapeHtml(s.catalog_url || '—')}</div><div style="display:flex;gap:6px;"><button class="btn-sm" onclick="openEditStore('${s.id}')">⚙️ Editar</button><button class="btn-sm" onclick="gestorToggleStore('${s.id}', ${!s.active})">${s.active ? 'Desativar' : 'Ativar'}</button></div></div>`).join('')}</div>
+          <div class="section-header"><h2>🏪 Lojas, Horários & Botão Fechar Loja Hoje</h2></div>
+          <div class="stores-grid">${stores.map(s => {
+            const closedToday = isStoreClosedToday(s);
+            return `
+              <div class="store-box ${s.active ? '' : 'inactive'} ${closedToday ? 'closed-today' : ''}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong style="font-size:13.5px;">${escapeHtml(s.name)}</strong>
+                  <span class="pill ${closedToday ? 'pill-red' : s.active ? 'pill-green' : 'pill-gray'}">${closedToday ? '🔒 Fechada Hoje' : s.active ? 'Ativa' : 'Inativa'}</span>
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);">
+                  <strong>Ter–Sex:</strong> ${escapeHtml(s.weekday_open || '07:30')} às ${escapeHtml(s.weekday_close || '18:30')} •
+                  <strong>Seg/Sáb/Fer:</strong> ${escapeHtml(s.reduced_open || '08:30')} às ${escapeHtml(s.reduced_close || '14:30')}
+                </div>
+                <div style="font-size:11.5px;color:var(--muted);word-break:break-all;"><strong>Catálogo:</strong> ${escapeHtml(s.catalog_url || '—')}</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                  ${s.active ? `
+                    <button class="btn-sm ${closedToday ? 'btn-primary-sm' : 'btn-danger-sm'}" onclick="toggleCloseStoreToday('${s.id}', ${!closedToday})">
+                      ${closedToday ? '🔓 Reabrir Loja Hoje' : '🔒 Fechar Loja Hoje'}
+                    </button>` : ''}
+                  <button class="btn-sm" onclick="openEditStore('${s.id}')">⚙️ Horários & Links</button>
+                  <button class="btn-sm" onclick="gestorToggleStore('${s.id}', ${!s.active})">${s.active ? 'Desativar' : 'Ativar'}</button>
+                </div>
+              </div>`;
+          }).join('')}</div>
         </div>
         <div class="section-card">
           <div class="section-header"><h2>📱 Chips WhatsApp & Vinculação Livre</h2><button class="btn-sm btn-primary-sm" onclick="addNewChipSlot()">+ Novo Slot</button></div>
@@ -991,16 +1046,43 @@
           </tbody></table>
         </div>`;
     }
+
+    async function toggleCloseStoreToday(storeId, shouldClose) {
+      const val = shouldClose ? getTodayDateStr() : '';
+      await sb.from('stores').update({ closed_today_date: val }).eq('id', storeId);
+      await loadAllData(); renderGestorDashboard();
+    }
     async function updateSetting(f, v) { systemSettings[f] = v; await sb.from('system_settings').update({ [f]: v, updated_at: new Date().toISOString() }).eq('id', 1); updateTopAlertsUI(); }
     async function gestorUpdateProfile(id, p) { await sb.from('profiles').update(p).eq('id', id); await loadAllData(); renderGestorDashboard(); }
     async function gestorToggleStore(id, a) { await sb.from('stores').update({ active: a }).eq('id', id); await loadAllData(); renderGestorDashboard(); }
+
     function openEditStore(id) {
-      const st = getStore(id); document.getElementById('modalEditTitle').textContent = '🏪 Configurar Loja';
-      document.getElementById('editStoreBody').innerHTML = `<div class="field"><label>Nome</label><input type="text" id="editStoreName" value="${escapeHtml(st.name)}" /></div><div class="field"><label>Catálogo</label><input type="text" id="editStoreCat" value="${escapeHtml(st.catalog_url)}" /></div><div class="field"><label>Status/Entrega</label><textarea id="editStoreTrack" rows="2">${escapeHtml(st.tracking_info)}</textarea></div><div class="field"><label>Garantia</label><textarea id="editStoreGuar" rows="2">${escapeHtml(st.delivery_guarantee)}</textarea></div><div class="field"><label>Horários</label><input type="text" id="editStoreHours" value="${escapeHtml(st.hours_text)}" /></div><button class="btn-send" onclick="saveStoreEdit('${st.id}')">Salvar</button>`;
+      const st = getStore(id); document.getElementById('modalEditTitle').textContent = '⚙️ Configurar Loja & Horários';
+      document.getElementById('editStoreBody').innerHTML = `
+        <div class="field"><label>Nome</label><input type="text" id="editStoreName" value="${escapeHtml(st.name)}" /></div>
+        <div class="time-grid">
+          <div class="field"><label>Terça a Sexta — Abre</label><input type="time" id="editWdOpen" value="${escapeHtml(st.weekday_open || '07:30')}" /></div>
+          <div class="field"><label>Terça a Sexta — Fecha</label><input type="time" id="editWdClose" value="${escapeHtml(st.weekday_close || '18:30')}" /></div>
+          <div class="field"><label>Seg, Sáb e Feriados — Abre</label><input type="time" id="editRdOpen" value="${escapeHtml(st.reduced_open || '08:30')}" /></div>
+          <div class="field"><label>Seg, Sáb e Feriados — Fecha</label><input type="time" id="editRdClose" value="${escapeHtml(st.reduced_close || '14:30')}" /></div>
+        </div>
+        <div class="field"><label>Catálogo</label><input type="text" id="editStoreCat" value="${escapeHtml(st.catalog_url)}" /></div>
+        <div class="field"><label>Status/Entrega</label><textarea id="editStoreTrack" rows="2">${escapeHtml(st.tracking_info)}</textarea></div>
+        <div class="field"><label>Garantia</label><textarea id="editStoreGuar" rows="2">${escapeHtml(st.delivery_guarantee)}</textarea></div>
+        <button class="btn-send" onclick="saveStoreEdit('${st.id}')">Salvar</button>`;
       openModal('modalEditStore');
     }
     async function saveStoreEdit(id) {
-      await sb.from('stores').update({ name: document.getElementById('editStoreName').value.trim(), catalog_url: document.getElementById('editStoreCat').value.trim(), tracking_info: document.getElementById('editStoreTrack').value.trim(), delivery_guarantee: document.getElementById('editStoreGuar').value.trim(), hours_text: document.getElementById('editStoreHours').value.trim() }).eq('id', id);
+      const wO = document.getElementById('editWdOpen').value, wC = document.getElementById('editWdClose').value;
+      const rO = document.getElementById('editRdOpen').value, rC = document.getElementById('editRdClose').value;
+      const hoursText = `Terça a Sexta: ${wO} às ${wC} | Segundas, Sábados e Feriados: ${rO} às ${rC} | Domingos: Fechado.`;
+      await sb.from('stores').update({
+        name: document.getElementById('editStoreName').value.trim(),
+        weekday_open: wO, weekday_close: wC, reduced_open: rO, reduced_close: rC, hours_text: hoursText,
+        catalog_url: document.getElementById('editStoreCat').value.trim(),
+        tracking_info: document.getElementById('editStoreTrack').value.trim(),
+        delivery_guarantee: document.getElementById('editStoreGuar').value.trim()
+      }).eq('id', id);
       closeModal('modalEditStore'); await loadAllData(); renderGestorDashboard();
     }
     function openEditChipWelcome(id) {
@@ -1014,7 +1096,7 @@
     async function addNewChipSlot() { const n = chips.length + 1; await sb.from('whatsapp_chips').insert({ instance_name: `chip${n}`, phone: `Aguardando QR ${n}`, role_label: `Chip ${n}`, status: 'desconectado', in_use: false, store_ids: ['loja1'] }); await loadAllData(); renderGestorDashboard(); }
 
     function renderGestorReport() {
-      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayKey = getTodayDateStr();
       const todayChats = chats.filter(c => (c.last_message_at || c.created_at || '').slice(0, 10) === todayKey || c.status !== 'archived');
       const agentsOnly = profiles.filter(u => u.role === 'agent');
       document.getElementById('gestorView').innerHTML = `
@@ -1060,7 +1142,6 @@
       });
       const unreadChatsCount = baseScope.filter(c => c.unread_count > 0).length;
       const overdueChatsCount = baseScope.filter(c => (isWaitingReply(c) || isWaitingInQueue(c)) && isOverdue(c)).length;
-
       el.innerHTML = `
         <button class="filter-pill ${activeFilter === 'todos' ? 'active' : ''}" onclick="setFilter('todos')">Todos</button>
         <button class="filter-pill ${activeFilter === 'unread' ? 'active' : ''}" onclick="setFilter('unread')">Não Lidos ${unreadChatsCount > 0 ? `<span class="pill-badge-wpp">${unreadChatsCount}</span>` : ''}</button>
@@ -1078,6 +1159,38 @@
       renderFilterPills(); renderChatList(); renderActiveChat();
     }
     function setFilter(f) { activeFilter = f; renderFilterPills(); renderChatList(); }
+
+    // MENU DOS 3 PONTINHOS (⋮)
+    function openChatContextMenu(e, chatId) {
+      e.stopPropagation();
+      const chat = chats.find(c => c.id === chatId);
+      if (!chat) return;
+      const menu = document.getElementById('chatCtxMenu');
+      const rect = e.target.getBoundingClientRect();
+      menu.innerHTML = `
+        <button class="ctx-item" onclick="closeCtxMenu(); openEditClientModal('${chat.id}')">🏷️ Etiqueta</button>
+        <button class="ctx-item" onclick="closeCtxMenu(); togglePinChat('${chat.id}')">${chat.pinned ? '📌 Desafixar conversa' : '📌 Fixar no topo'}</button>
+        <button class="ctx-item" onclick="closeCtxMenu(); markChatUnread('${chat.id}')">🟢 Marcar como não lido</button>
+      `;
+      menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - 140) + 'px';
+      menu.style.left = Math.min(rect.left - 150, window.innerWidth - 210) + 'px';
+      menu.classList.add('open');
+    }
+    function closeCtxMenu() { document.getElementById('chatCtxMenu').classList.remove('open'); }
+
+    async function togglePinChat(chatId) {
+      const chat = chats.find(c => c.id === chatId); if (!chat) return;
+      chat.pinned = !chat.pinned;
+      await sb.from('chats').update({ pinned: chat.pinned }).eq('id', chatId);
+      renderChatList();
+    }
+
+    async function markChatUnread(chatId) {
+      const chat = chats.find(c => c.id === chatId); if (!chat) return;
+      chat.unread_count = Math.max(1, chat.unread_count || 0);
+      await sb.from('chats').update({ unread_count: chat.unread_count }).eq('id', chatId);
+      renderFilterPills(); renderChatList();
+    }
 
     function renderChatList() {
       const q = document.getElementById('searchInput').value.toLowerCase(), qDigits = onlyDigits(q);
@@ -1099,6 +1212,8 @@
       });
 
       visible.sort((a, b) => {
+        const aPin = a.pinned ? 1 : 0, bPin = b.pinned ? 1 : 0;
+        if (aPin !== bPin) return bPin - aPin; // Fixadas sempre no topo!
         if (sidebarTab === 'queue') return new Date(a.waiting_since) - new Date(b.waiting_since);
         const aUn = a.unread_count > 0 ? 1 : 0, bUn = b.unread_count > 0 ? 1 : 0;
         if (aUn !== bUn) return bUn - aUn;
@@ -1121,12 +1236,17 @@
         const isHelping = loggedProfile.role === 'agent' && c.helper_id === loggedProfile.id && c.agent_id !== loggedProfile.id;
 
         return `
-          <div class="chat-item ${c.id === selectedChatId ? 'active' : ''} ${c.unread_count > 0 ? 'has-unread' : ''} ${isHelping || c.status === 'waiting_help' ? 'is-help-chat' : ''}" onclick="selectChat('${c.id}')">
+          <div class="chat-item ${c.id === selectedChatId ? 'active' : ''} ${c.unread_count > 0 ? 'has-unread' : ''} ${isHelping || c.status === 'waiting_help' ? 'is-help-chat' : ''} ${c.pinned ? 'is-pinned' : ''}" onclick="selectChat('${c.id}')">
             <div class="avatar-wrap"><div class="avatar" style="background:${getAvatarColor(cli.name)};">${escapeHtml(getInitials(cli.name))}</div><div class="avatar-wpp-dot">✓</div></div>
             <div class="chat-meta-col">
               <div class="chat-row-1">
-                <div class="chat-name-group"><span class="chat-name">${escapeHtml(cli.name)}</span>${cli.tag_text ? `<span class="chat-tag-mini" style="background:${cli.tag_color};color:${getContrastColor(cli.tag_color)};">${escapeHtml(cli.tag_text)}</span>` : ''}</div>
+                <div class="chat-name-group">
+                  ${c.pinned ? `<span title="Fixada">📌</span>` : ''}
+                  <span class="chat-name">${escapeHtml(cli.name)}</span>
+                  ${cli.tag_text ? `<span class="chat-tag-mini" style="background:${cli.tag_color};color:${getContrastColor(cli.tag_color)};">${escapeHtml(cli.tag_text)}</span>` : ''}
+                </div>
                 <span class="chat-time">${formatTimeHM(c.last_message_at)}</span>
+                <button class="btn-dots" onclick="openChatContextMenu(event, '${c.id}')" title="Opções (Etiqueta, Fixar, Não lido)">⋮</button>
               </div>
               <div class="chat-row-2"><span class="chat-preview">${c.ai_typing ? '🤖 IA digitando...' : escapeHtml(c.last_message_preview || '')}</span>${c.unread_count > 0 ? `<span class="unread-green-dot">${c.unread_count}</span>` : ''}</div>
               <div class="chat-row-3"><span class="store-sub">${escapeHtml(st.name.split('—')[0].trim())} • ${isHelping ? `🤝 ${ag ? escapeHtml(ag.name) : ''}` : c.status === 'waiting_help' ? `🤝 Ajuda ${ag ? escapeHtml(ag.name) : ''}` : ag ? escapeHtml(ag.name) : 'Na Espera'}</span><span>${overdue ? `<span class="overdue-hourglass" data-wait-chat-id="${c.id}" title="Aguardando resposta há ${formatWaitShort(sec)}">⏳</span>` : c.ignore_pending ? `<span title="Atraso dispensado">🕒</span>` : ''}</span></div>
@@ -1240,7 +1360,7 @@
       tempTagColor = cli.tag_color || '#16a34a';
       document.getElementById('editClientNameBody').innerHTML = `
         <div class="field"><label>Nome</label><input type="text" id="editClientNameInput" value="${escapeHtml(cli.name)}" /></div>
-        <div class="field"><label>Tag (ex: NEGOCIANDO, VIP...)</label><input type="text" id="editClientTagInput" value="${escapeHtml(cli.tag_text || '')}" oninput="updateTagPreview()" /></div>
+        <div class="field"><label>Etiqueta (ex: NEGOCIANDO, VIP...)</label><input type="text" id="editClientTagInput" value="${escapeHtml(cli.tag_text || '')}" oninput="updateTagPreview()" /></div>
         <div class="field"><label>Cor</label><div class="color-swatches">${tagColorPalette.map(col => `<div class="swatch ${tempTagColor === col ? 'selected' : ''}" style="background:${col};" onclick="pickTagColor('${col}')"></div>`).join('')}<input type="color" id="editClientTagColorPicker" value="${tempTagColor}" onchange="pickTagColor(this.value)" style="width:32px;height:28px;border:none;background:none;" /></div></div>
         <div style="background:var(--bg-sub);padding:10px;border-radius:8px;font-size:13px;">Preview: <strong id="tagPreviewName">${escapeHtml(cli.name)}</strong> <span id="tagPreviewBadge" class="chat-tag-mini" style="margin-left:6px;background:${tempTagColor};color:${getContrastColor(tempTagColor)};${cli.tag_text ? '' : 'display:none;'}">${escapeHtml(cli.tag_text || '')}</span></div>
         <button class="btn-send" onclick="saveClientNameAndTag('${chat.id}')">💾 Salvar</button>`;
@@ -1317,7 +1437,6 @@
       const text = (customText !== null ? customText : (input ? input.value : '')).trim();
       const attachment = pendingAttachment;
       if (!text && !attachment) { focusComposer(true); return; }
-
       const chat = chats.find(c => c.id === selectedChatId);
       const pop = document.getElementById('emojiPopover'); if (pop) pop.classList.remove('open');
 
