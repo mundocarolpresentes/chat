@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Central Pro — Mundo Carol • MC Embalagens • Criativo</title>
+  <title>GRUPOMC — Central de Atendimento</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -13,52 +13,54 @@
       --bg-panel: #ffffff;
       --bg-sub: #f8fafc;
       --bg-rail: #ffffff;
-      --bg-header: #0f62fe;
-      --bg-chat: #eef2f6;
+      --bg-header: #1e3a8a;
+      --bg-chat: #efeae2;
       --bg-hover: #f1f5f9;
-      --bg-active: #e8f0fe;
+      --bg-active: #eef2ff;
       --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
+      --text: #111b21;
+      --muted: #667781;
       --bubble-in: #ffffff;
-      --bubble-in-text: #0f172a;
-      --bubble-out: #0f62fe;
-      --bubble-out-text: #ffffff;
-      --bubble-ia: #fef3c7;
-      --bubble-ia-text: #78350f;
-      --bubble-help: #dbeafe;
-      --bubble-help-text: #1e3a8a;
-      --accent: #0f62fe;
-      --accent-hover: #0353e9;
+      --bubble-in-text: #111b21;
+      --bubble-out: #e0f0ff;
+      --bubble-out-text: #111b21;
+      --bubble-ia: #fef9c3;
+      --bubble-ia-text: #713f12;
+      --bubble-help: #ede9fe;
+      --bubble-help-text: #3b0764;
+      --tick-read: #0284c7;
+      --accent: #1e40af;
+      --accent-hover: #1e3a8a;
       --wpp: #25d366;
       --danger: #dc2626;
-      --shadow: 0 1px 3px rgba(0,0,0,0.08);
+      --shadow: 0 1px 2px rgba(11,20,26,0.10);
     }
     [data-theme="dark"] {
       --bg-app: #0d1117;
       --bg-panel: #161b22;
       --bg-sub: #1c222b;
       --bg-rail: #11161d;
-      --bg-header: #0b5ed7;
-      --bg-chat: #0b0f14;
+      --bg-header: #0f2557;
+      --bg-chat: #0b141a;
       --bg-hover: #1f2631;
       --bg-active: #1a273b;
       --border: #262f3d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --bubble-in: #212832;
-      --bubble-in-text: #e6edf3;
-      --bubble-out: #1162fb;
-      --bubble-out-text: #ffffff;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --bubble-in: #202c33;
+      --bubble-in-text: #e9edef;
+      --bubble-out: #173454;
+      --bubble-out-text: #e9edef;
       --bubble-ia: #332701;
       --bubble-ia-text: #fde68a;
-      --bubble-help: #172554;
-      --bubble-help-text: #bfdbfe;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
+      --bubble-help: #2e1065;
+      --bubble-help-text: #e9d5ff;
+      --tick-read: #38bdf8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
       --wpp: #25d366;
       --danger: #ef4444;
-      --shadow: 0 2px 6px rgba(0,0,0,0.35);
+      --shadow: 0 1px 3px rgba(0,0,0,0.35);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -69,9 +71,9 @@
     ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.45); border-radius: 99px; }
 
     /* LOGIN */
-    .login-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #0b1120 0%, #0f62fe 100%); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .login-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #0b1120 0%, #1e3a8a 100%); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
     .login-card { background: #fff; color: #0f172a; width: 100%; max-width: 390px; border-radius: 16px; padding: 30px; box-shadow: 0 25px 60px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 15px; }
-    .login-logo { width: 48px; height: 48px; border-radius: 14px; background: #0f62fe; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto; }
+    .login-logo { width: 48px; height: 48px; border-radius: 14px; background: #1e3a8a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto; }
     .login-card h1 { font-size: 20px; font-weight: 800; text-align: center; }
     .login-card p.sub { font-size: 12.5px; color: #64748b; text-align: center; margin-top: -8px; }
     .field { display: flex; flex-direction: column; gap: 5px; }
@@ -80,13 +82,13 @@
     .field input, .field select, .field textarea { padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 9px; font-size: 13.5px; outline: none; width: 100%; background: var(--bg-panel); color: var(--text); }
     .login-card .field input { background: #fff; color: #0f172a; border-color: #cbd5e1; }
     .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
-    .btn-login { background: #0f62fe; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+    .btn-login { background: #1e3a8a; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; }
     .login-error { color: #b91c1c; font-size: 12.5px; background: #fef2f2; border: 1px solid #fecaca; padding: 9px 12px; border-radius: 8px; display: none; }
 
-    /* HEADER & BARRA DE ALERTA DE CONEXÃO */
+    /* HEADER */
     header { height: 54px; background: var(--bg-header); color: #fff; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.15); z-index: 25; }
     .header-left { display: flex; align-items: center; gap: 10px; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16.5px; letter-spacing: 0.4px; }
     .conn-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 700; }
     .conn-ok { background: rgba(34,197,94,0.22); color: #dcfce7; border: 1px solid rgba(74,222,128,0.45); }
     .conn-bad { background: #dc2626; color: #fff; border: 1px solid #fca5a5; animation: pulse 1.2s infinite; }
@@ -111,12 +113,9 @@
     .btn-theme-toggle { width: 40px; height: 28px; border-radius: 99px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.35); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
     @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.65); } 50% { box-shadow: 0 0 0 6px rgba(255,255,255,0); } }
 
-    /* WORKSPACE & RAIL COM BONEQUINHOS DA EQUIPE */
+    /* WORKSPACE & RAIL COM BONEQUINHOS */
     .workspace { flex: 1; display: flex; overflow: hidden; }
-    .left-rail {
-      width: 74px; background: var(--bg-rail); border-right: 1px solid var(--border);
-      display: flex; flex-direction: column; align-items: center; padding: 10px 4px; gap: 8px; flex-shrink: 0; overflow-y: auto;
-    }
+    .left-rail { width: 74px; background: var(--bg-rail); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 10px 4px; gap: 8px; flex-shrink: 0; overflow-y: auto; }
     .rail-btn { width: 42px; height: 38px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .rail-btn:hover { background: var(--bg-hover); color: var(--text); }
     .rail-btn.active { background: var(--bg-active); color: var(--accent); }
@@ -125,34 +124,21 @@
     .rail-divider { width: 46px; height: 1px; background: var(--border); margin: 2px 0; flex-shrink: 0; }
 
     .rail-team { display: flex; flex-direction: column; align-items: center; gap: 9px; width: 100%; flex: 1; overflow-y: auto; padding: 2px 0; }
-    .rail-member {
-      display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%;
-      background: none; border: none; padding: 3px 2px; border-radius: 8px; color: var(--text); cursor: default;
-    }
-    .rail-member.is-me { cursor: pointer; background: var(--bg-active); border: 1px solid rgba(15,98,254,0.35); }
+    .rail-member { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; background: none; border: none; padding: 3px 2px; border-radius: 8px; color: var(--text); cursor: default; }
+    .rail-member.is-me { cursor: pointer; background: var(--bg-active); border: 1px solid rgba(30,64,175,0.35); }
     .rail-member.is-me:hover { filter: brightness(0.96); }
     .rail-avatar-wrap { position: relative; }
-    .rail-avatar {
-      width: 34px; height: 34px; border-radius: 99px; display: flex; align-items: center; justify-content: center;
-      font-size: 15px; background: var(--bg-sub); border: 1.5px solid var(--border);
-    }
+    .rail-avatar { width: 34px; height: 34px; border-radius: 99px; display: flex; align-items: center; justify-content: center; font-size: 15px; background: var(--bg-sub); border: 1.5px solid var(--border); }
     .rail-member.is-me .rail-avatar { border-color: var(--accent); background: #fff; color: #0f172a; }
-    .rail-status-dot {
-      position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 99px;
-      border: 2px solid var(--bg-rail);
-    }
+    .rail-status-dot { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 99px; border: 2px solid var(--bg-rail); }
     .rs-online { background: #22c55e; }
     .rs-lunch { background: #f59e0b; }
     .rs-offline { background: #ef4444; }
-    .rail-member-name {
-      font-size: 10px; font-weight: 700; max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      color: var(--muted);
-    }
+    .rail-member-name { font-size: 10px; font-weight: 700; max-width: 66px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
     .rail-member.is-me .rail-member-name { color: var(--accent); }
-
     .hidden { display: none !important; }
 
-    /* GESTOR */
+    /* GESTOR & AUDITORIA */
     .gestor-container { flex: 1; overflow-y: auto; padding: 22px; display: flex; flex-direction: column; gap: 18px; }
     .gestor-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
@@ -190,13 +176,11 @@
     .btn-plus-round { width: 34px; height: 34px; border-radius: 99px; border: none; background: var(--accent); color: #fff; font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .btn-plus-round:hover { background: var(--accent-hover); }
 
-    /* LINHA 1: LOJAS EM 1 LINHA */
     .store-filter-row { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
     .store-filter-row::-webkit-scrollbar { height: 3px; }
     .store-pill { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-sub); color: var(--muted); font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
     .store-pill.active { color: #fff; border-color: transparent; }
 
-    /* LINHA 2: TODOS / NÃO LIDOS / ATRASADOS */
     .filter-pills-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .filter-pill { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-sub); color: var(--muted); font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
     .filter-pill.active { border-color: var(--accent); color: var(--accent); background: var(--bg-active); }
@@ -213,14 +197,10 @@
     .gestor-agent-select { width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; background: var(--bg-sub); color: var(--text); outline: none; }
 
     .chat-list { flex: 1; overflow-y: auto; }
-    .chat-item {
-      padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
-      display: flex; gap: 11px; align-items: center; position: relative;
-      border-left: 4px solid transparent;
-    }
+    .chat-item { padding: 11px 14px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; gap: 11px; align-items: center; position: relative; border-left: 4px solid transparent; }
     .chat-item:hover { background: var(--bg-hover); }
     .chat-item.active { background: var(--bg-active); }
-    .chat-item.is-pinned { background: rgba(15, 98, 254, 0.04); }
+    .chat-item.is-pinned { background: rgba(30, 64, 175, 0.04); }
 
     .avatar-wrap { position: relative; flex-shrink: 0; }
     .avatar { width: 42px; height: 42px; border-radius: 99px; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; color: #fff; }
@@ -237,9 +217,7 @@
     .chat-item.has-unread .chat-preview { color: var(--text); font-weight: 600; }
     .unread-green-dot { background: var(--wpp); color: #fff; font-size: 10.5px; font-weight: 800; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .chat-row-3 { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--muted); }
-    .store-badge-chip {
-      font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px;
-    }
+    .store-badge-chip { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px; }
     .overdue-hourglass { font-size: 12px; color: #ef4444; cursor: help; }
 
     .btn-dots { width: 24px; height: 24px; border-radius: 99px; border: none; background: transparent; color: var(--muted); font-size: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -249,7 +227,7 @@
     .ctx-item { padding: 9px 12px; border: none; background: transparent; color: var(--text); text-align: left; font-size: 13px; font-weight: 600; border-radius: 7px; display: flex; align-items: center; gap: 9px; }
     .ctx-item:hover { background: var(--bg-hover); }
 
-    /* ÁREA DO CHAT */
+    /* ÁREA DO CHAT SUAVE */
     .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg-chat); min-width: 0; position: relative; }
     .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--muted); text-align: center; padding: 24px; }
     .chat-header { background: var(--bg-panel); padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -264,28 +242,32 @@
     .btn-primary-sm { background: var(--accent); color: #fff; border: none; }
     .btn-primary-sm:hover { background: var(--accent-hover); }
     .btn-danger-sm { color: var(--danger); border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.08); }
+    .btn-audit-sm { background: rgba(124,58,237,0.10); border-color: rgba(124,58,237,0.35); color: #6d28d9; }
+    [data-theme="dark"] .btn-audit-sm { color: #c4b5fd; }
     .count-balloon { background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; }
 
     .banner-strip { padding: 7px 16px; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .gestor-silent-banner { background: rgba(245,158,11,0.16); border-bottom: 1px solid rgba(245,158,11,0.35); color: var(--text); }
-    .help-banner { background: rgba(37,99,235,0.14); border-bottom: 1px solid rgba(37,99,235,0.3); color: var(--text); }
+    .gestor-silent-banner { background: rgba(245,158,11,0.14); border-bottom: 1px solid rgba(245,158,11,0.3); color: var(--text); }
+    .help-banner { background: rgba(124,58,237,0.12); border-bottom: 1px solid rgba(124,58,237,0.3); color: var(--text); }
 
     .day-divider { align-self: center; margin: 8px 0; }
     .day-divider span { background: var(--bg-panel); color: var(--muted); border: 1px solid var(--border); font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 99px; box-shadow: var(--shadow); }
 
-    /* MENSAGENS & MÍDIAS */
-    .messages { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 70%; padding: 9px 13px; border-radius: 12px; font-size: 13.5px; line-height: 1.45; box-shadow: var(--shadow); word-wrap: break-word; }
+    /* MENSAGENS SUAVES ESTILO WHATSAPP */
+    .messages { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 70%; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; box-shadow: var(--shadow); word-wrap: break-word; }
     .msg-body { white-space: pre-wrap; }
-    .msg.client { align-self: flex-start; background: var(--bubble-in); color: var(--bubble-in-text); border-top-left-radius: 3px; }
-    .msg.agent { align-self: flex-end; background: var(--bubble-out); color: var(--bubble-out-text); border-top-right-radius: 3px; }
-    .msg.ia { align-self: flex-end; background: var(--bubble-ia); color: var(--bubble-ia-text); border-top-right-radius: 3px; }
-    .msg.help-msg { background: var(--bubble-help) !important; color: var(--bubble-help-text) !important; border: 1px solid rgba(59,130,246,0.35); }
+    .msg.client { align-self: flex-start; background: var(--bubble-in); color: var(--bubble-in-text); border-top-left-radius: 2px; }
+    .msg.agent { align-self: flex-end; background: var(--bubble-out); color: var(--bubble-out-text); border-top-right-radius: 2px; }
+    .msg.ia { align-self: flex-end; background: var(--bubble-ia); color: var(--bubble-ia-text); border-top-right-radius: 2px; }
+    .msg.help-msg { background: var(--bubble-help) !important; color: var(--bubble-help-text) !important; border: 1px solid rgba(124,58,237,0.3); }
     .msg.sticker-bubble { background: transparent !important; box-shadow: none !important; padding: 2px !important; }
     .msg.system { align-self: center; background: var(--bg-panel); color: var(--muted); border: 1px solid var(--border); font-size: 11.5px; padding: 4px 13px; border-radius: 99px; }
-    .msg-sender { font-size: 11px; font-weight: 700; margin-bottom: 3px; opacity: 0.9; }
-    .msg-meta { font-size: 10px; opacity: 0.85; margin-top: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
-    .tick-read { color: #7dd3fc; font-weight: 900; letter-spacing: -1px; }
+    .msg-sender { font-size: 11px; font-weight: 700; margin-bottom: 3px; color: var(--accent); }
+    .msg.client .msg-sender { color: #059669; }
+    .msg.ia .msg-sender { color: #b45309; }
+    .msg-meta { font-size: 10px; color: var(--muted); margin-top: 3px; display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+    .tick-read { color: var(--tick-read); font-weight: 900; letter-spacing: -1px; }
     .tick-deliv { letter-spacing: -1px; }
 
     .media-thumb { width: 230px; height: 210px; border-radius: 8px; cursor: pointer; display: block; object-fit: cover; margin-bottom: 5px; border: 1px solid rgba(0,0,0,0.1); }
@@ -293,17 +275,15 @@
     .media-video { max-width: 290px; max-height: 240px; border-radius: 8px; display: block; margin-bottom: 5px; background: #000; }
     .media-audio-box { display: flex; flex-direction: column; gap: 6px; min-width: 255px; }
     .media-audio-box audio { width: 100%; height: 36px; }
-    .audio-transcript { background: rgba(0,0,0,0.08); border-left: 3px solid currentColor; padding: 6px 9px; border-radius: 6px; font-size: 12.5px; white-space: pre-wrap; }
-    .doc-card { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.08); padding: 8px 11px; border-radius: 8px; text-decoration: none; color: inherit; }
+    .audio-transcript { background: rgba(0,0,0,0.05); border-left: 3px solid var(--accent); padding: 6px 9px; border-radius: 6px; font-size: 12.5px; white-space: pre-wrap; }
+    [data-theme="dark"] .audio-transcript { background: rgba(255,255,255,0.07); }
+    .doc-card { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.05); padding: 8px 11px; border-radius: 8px; text-decoration: none; color: inherit; }
     .typing-bar { background: var(--bubble-ia); color: var(--bubble-ia-text); padding: 6px 18px; font-size: 12px; font-weight: 600; }
 
     /* COMPOSER + PRÉVIA MINIATURA DE IMAGEM */
     .wait-action-bar { background: var(--bg-panel); border-top: 1px solid var(--border); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .composer-wrapper { position: relative; background: var(--bg-panel); border-top: 1px solid var(--border); }
-    .attach-preview-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 10px 16px; background: var(--bg-sub); border-bottom: 1px solid var(--border); font-size: 12.5px;
-    }
+    .attach-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--bg-sub); border-bottom: 1px solid var(--border); font-size: 12.5px; }
     .attach-preview-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .attach-thumb-preview { width: 62px; height: 62px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); box-shadow: var(--shadow); }
     .emoji-popover { position: absolute; bottom: 64px; left: 14px; width: 340px; max-height: 300px; overflow-y: auto; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 12px; display: none; flex-direction: column; gap: 10px; z-index: 40; }
@@ -361,7 +341,7 @@
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
       <div class="login-logo">💬</div>
-      <h1>Central Multi-Lojas</h1>
+      <h1>GRUPOMC</h1>
       <p class="sub">Mundo Carol • MC Embalagens • Criativo</p>
       <div class="field"><label>Seu E-mail</label><input type="email" id="loginEmail" placeholder="exemplo@mundocarol.com.br" onkeydown="if(event.key==='Enter') document.getElementById('loginPassword').focus()" /></div>
       <div class="field"><label>Sua Senha</label><input type="password" id="loginPassword" placeholder="Digite sua senha..." onkeydown="if(event.key==='Enter') doLogin()" /></div>
@@ -372,7 +352,7 @@
 
   <header>
     <div class="header-left">
-      <div class="brand">💬 MultiAtende</div>
+      <div class="brand">💬 GRUPOMC</div>
       <span id="connStatusPill" class="conn-pill conn-ok">🟢 Carteiro OK</span>
       <button id="btnUserChip" class="user-chip" onclick="onUserChipClick()">
         <span id="userStatusDot" class="status-dot dot-offline"></span>
@@ -382,7 +362,6 @@
     <div class="header-right" id="headerRight"></div>
   </header>
 
-  <!-- BANNER DE FALHA DE CONEXÃO / CARTEIRO / CHIP -->
   <div id="globalAlertBanner" class="global-alert-banner hidden"></div>
 
   <div class="workspace">
@@ -408,6 +387,14 @@
   </div>
 
   <div id="chatCtxMenu" class="chat-ctx-menu"></div>
+
+  <!-- MODAL: AUDITORIA / FISCALIZAÇÃO DO GESTOR NA CONVERSA -->
+  <div class="modal-backdrop" id="modalAuditChat">
+    <div class="modal">
+      <div class="modal-head"><span id="auditModalTitle">🔎 Fiscalização & Auditoria do Gestor</span><button class="modal-close" onclick="closeModal('modalAuditChat')">✕</button></div>
+      <div class="modal-body" id="auditModalBody"></div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="modalResetSystem">
     <div class="modal" style="max-width:480px;">
@@ -540,7 +527,7 @@
     }
 
     let audioCtx = null;
-    const baseTitle = 'Central Pro — Mundo Carol • MC Embalagens • Criativo';
+    const baseTitle = 'GRUPOMC — Central de Atendimento';
     let titleFlashTimer = null;
 
     function unlockAudioAndNotifications() {
@@ -604,19 +591,20 @@
     }
 
     let loggedProfile = null, systemSettings = { queue_alert_minutes: 5, is_holiday_today: false, updated_at: null }, soundMuted = false;
-    let profiles = [], stores = [], chips = [], quickReplies = [], chats = [], selectedMessages = [], dailyHelpLogs = [];
+    let profiles = [], stores = [], chips = [], quickReplies = [], chats = [], selectedMessages = [], dailyHelpLogs = [], auditNotes = [];
     let clientsMap = {}, commentsMap = {};
     let currentSection = 'chats', sidebarTab = 'chats';
     let selectedStoreFilter = 'todas', activeFilter = 'todos', gestorAgentFilter = 'todos';
+    let auditStoreFilter = 'todas', auditStatusFilter = 'pendentes';
     let selectedChatId = null, pendingCloseChatId = null, lastBeepTimestamp = 0, realtimeInitialized = false, pendingAttachment = null;
     let mediaRecorder = null, audioChunks = [], isRecordingAudio = false, lastRenderedDayKey = '';
 
-    // Cores elegantes e profissionais para cada loja
+    // CORES OFICIAIS DAS 3 EMPRESAS: Mundo Carol (Vermelho), MC Embalagens (Azul Escuro), Criativo (Roxo)
     const storeThemeColors = {
-      loja1: { main: '#db2777', softBg: 'rgba(219, 39, 119, 0.11)', stripe: '#db2777' }, // Mundo Carol (Rosa)
-      loja2: { main: '#2563eb', softBg: 'rgba(37, 99, 235, 0.11)', stripe: '#2563eb' },  // MC Embalagens (Azul)
-      loja3: { main: '#059669', softBg: 'rgba(5, 150, 105, 0.11)', stripe: '#059669' },  // Criativo (Verde)
-      loja4: { main: '#7c3aed', softBg: 'rgba(124, 58, 237, 0.11)', stripe: '#7c3aed' }
+      loja1: { main: '#dc2626', softBg: 'rgba(220, 38, 38, 0.11)', stripe: '#dc2626' },
+      loja2: { main: '#1e3a8a', softBg: 'rgba(30, 58, 138, 0.12)', stripe: '#1e3a8a' },
+      loja3: { main: '#7c3aed', softBg: 'rgba(124, 58, 237, 0.11)', stripe: '#7c3aed' },
+      loja4: { main: '#0f766e', softBg: 'rgba(15, 118, 110, 0.11)', stripe: '#0f766e' }
     };
 
     const avatarColors = ['#0d9488','#2563eb','#7c3aed','#db2777','#d97706','#059669','#4f46e5'];
@@ -695,6 +683,7 @@
     function getProfile(id) { return profiles.find(p => p.id === id); }
     function getClient(phone) { return clientsMap[phone] || { phone, name: formatPhoneDisplay(phone), tag_text: '', tag_color: '#16a34a' }; }
     function getComments(phone) { return commentsMap[phone] || []; }
+    function getChatAudits(chatId) { return auditNotes.filter(a => a.chat_id === chatId); }
     function isOverdue(chat) { return getWaitingSeconds(chat) >= (systemSettings.queue_alert_minutes || 5) * 60; }
     function isWaitingInQueue(chat) { return chat.status === 'waiting' || chat.status === 'waiting_help'; }
     function getWaitingChats() { return chats.filter(isWaitingInQueue).sort((a, b) => new Date(a.waiting_since) - new Date(b.waiting_since)); }
@@ -717,20 +706,16 @@
       });
     }
 
-    // ====== MONITOR DE SAÚDE DO CARTEIRO / CHIPS / INTERNET ======
+    // MONITOR DE SAÚDE (CARTEIRO + CHIPS + INTERNET)
     let networkOk = navigator.onLine;
     window.addEventListener('online', () => { networkOk = true; checkSystemHealthUI(); });
     window.addEventListener('offline', () => { networkOk = false; checkSystemHealthUI(); });
 
     function checkSystemHealthUI() {
-      const pill = document.getElementById('connStatusPill');
-      const banner = document.getElementById('globalAlertBanner');
+      const pill = document.getElementById('connStatusPill'), banner = document.getElementById('globalAlertBanner');
       if (!pill || !banner) return;
-
       const problems = [];
       if (!networkOk) problems.push('SEM INTERNET NO SEU COMPUTADOR! Reconectando...');
-
-      // Checa pulso do carteiro (system_settings.updated_at atualizado a cada 20s)
       if (systemSettings?.updated_at) {
         const diffSec = Math.floor((Date.now() - new Date(systemSettings.updated_at).getTime()) / 1000);
         if (diffSec > 60) {
@@ -738,27 +723,18 @@
           problems.push(`CARTEIRO OFFLINE NO PC (sem sinal há ${mins > 0 ? mins + ' min' : diffSec + 's'})! Verifique o Iniciar_Carteiro.bat!`);
         }
       }
-
-      // Checa se algum chip marcado "Em Uso" caiu
       const downChips = chips.filter(c => c.in_use && c.status !== 'conectado');
-      if (downChips.length > 0) {
-        problems.push(`WHATSAPP DESCONECTADO: ${downChips.map(c => `${c.phone} (${c.status})`).join(', ')}`);
-      }
+      if (downChips.length > 0) problems.push(`WHATSAPP DESCONECTADO: ${downChips.map(c => `${c.phone} (${c.status})`).join(', ')}`);
 
       if (problems.length > 0) {
-        pill.className = 'conn-pill conn-bad';
-        pill.textContent = '🔴 Falha Conexão';
-        banner.classList.remove('hidden');
-        banner.innerHTML = `🚨 <span>${escapeHtml(problems.join('  •  '))}</span>`;
+        pill.className = 'conn-pill conn-bad'; pill.textContent = '🔴 Falha Conexão';
+        banner.classList.remove('hidden'); banner.innerHTML = `🚨 <span>${escapeHtml(problems.join('  •  '))}</span>`;
       } else {
-        pill.className = 'conn-pill conn-ok';
-        pill.textContent = '🟢 Carteiro OK';
-        banner.classList.add('hidden');
-        banner.innerHTML = '';
+        pill.className = 'conn-pill conn-ok'; pill.textContent = '🟢 Carteiro OK';
+        banner.classList.add('hidden'); banner.innerHTML = '';
       }
     }
 
-    // Checa saúde + atualiza relógios a cada 5s / 1s
     setInterval(async () => {
       if (!loggedProfile) return;
       const { data } = await sb.from('system_settings').select('updated_at').eq('id', 1).single();
@@ -772,8 +748,7 @@
       if (hasOverdueQueue && now - lastBeepTimestamp > 30000 && (loggedProfile.role === 'gestor' || loggedProfile.status === 'online')) {
         lastBeepTimestamp = now; playAlertBeep();
       }
-      updateTopAlertsUI();
-      checkSystemHealthUI();
+      updateTopAlertsUI(); checkSystemHealthUI();
       document.querySelectorAll('[data-wait-chat-id]').forEach(el => {
         const ch = chats.find(x => x.id === el.getAttribute('data-wait-chat-id'));
         if (ch) el.title = `Aguardando resposta há ${formatWaitShort(getWaitingSeconds(ch))}`;
@@ -826,7 +801,7 @@
 
     async function loadAllData() {
       const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
-      const [rSet, rSto, rProf, rChips, rCli, rCom, rQuick, rChats, rHelps] = await Promise.all([
+      const reqs = [
         sb.from('system_settings').select('*').eq('id', 1).single(),
         sb.from('stores').select('*').order('id'),
         sb.from('profiles').select('*').order('name'),
@@ -836,16 +811,22 @@
         sb.from('quick_replies').select('*').order('created_at', { ascending: false }),
         sb.from('chats').select('*, msgs:messages(sender_type, is_gestor_silent, created_at)').order('last_message_at', { ascending: false }),
         sb.from('daily_help_logs').select('*').gte('created_at', todayStart.toISOString())
-      ]);
+      ];
+      if (loggedProfile.role === 'gestor') {
+        reqs.push(sb.from('audit_notes').select('*').order('created_at', { ascending: false }));
+      }
+      const [rSet, rSto, rProf, rChips, rCli, rCom, rQuick, rChats, rHelps, rAudit] = await Promise.all(reqs);
+
       if (rSet.data) systemSettings = rSet.data;
       stores = rSto.data || []; profiles = rProf.data || []; chips = rChips.data || [];
       quickReplies = rQuick.data || []; chats = rChats.data || []; dailyHelpLogs = rHelps.data || [];
+      auditNotes = rAudit?.data || [];
       clientsMap = {}; (rCli.data || []).forEach(c => { clientsMap[c.phone] = c; });
       commentsMap = {}; (rCom.data || []).forEach(cm => { if (!commentsMap[cm.client_phone]) commentsMap[cm.client_phone] = []; commentsMap[cm.client_phone].push(cm); });
       const me = profiles.find(p => p.id === loggedProfile.id); if (me) loggedProfile = me;
     }
 
-    // CARREGA TODO O HISTÓRICO DO CLIENTE (INCLUSIVE DE CHATS ANTERIORES DO MESMO TELEFONE!)
+    // CARREGA TODO O HISTÓRICO DO CLIENTE NA ÍNTEGRA (INCLUSIVE DE CHATS ANTERIORES)
     async function loadChatMessages(chatId) {
       const targetChat = chats.find(c => c.id === chatId);
       if (!targetChat) { selectedMessages = []; return; }
@@ -854,20 +835,9 @@
       const { data: clientChats } = await sb.from('chats').select('id').in('client_phone', variants);
       const chatIds = (clientChats && clientChats.length > 0) ? clientChats.map(x => x.id) : [chatId];
 
-      const { data, error } = await sb
-        .from('messages')
-        .select('*')
-        .in('chat_id', chatIds)
-        .order('created_at', { ascending: true });
-
-      if (error) {
-        console.error('Erro ao carregar histórico:', error.message);
-        selectedMessages = [];
-        return;
-      }
-      if (selectedChatId === chatId) {
-        selectedMessages = data || [];
-      }
+      const { data, error } = await sb.from('messages').select('*').in('chat_id', chatIds).order('created_at', { ascending: true });
+      if (error) { console.error('Erro histórico:', error.message); selectedMessages = []; return; }
+      if (selectedChatId === chatId) selectedMessages = data || [];
     }
 
     function setupRealtime() {
@@ -942,15 +912,22 @@
           commentsMap = {}; (data || []).forEach(cm => { if (!commentsMap[cm.client_phone]) commentsMap[cm.client_phone] = []; commentsMap[cm.client_phone].push(cm); });
           if (selectedChatId) updateHeaderCommentCount();
         })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'audit_notes' }, async () => {
+          if (loggedProfile.role !== 'gestor') return;
+          const { data } = await sb.from('audit_notes').select('*').order('created_at', { ascending: false });
+          if (data) auditNotes = data;
+          if (currentSection === 'audit') renderGestorAudit();
+          if (selectedChatId) updateHeaderAuditCount();
+        })
         .subscribe();
     }
 
     function refreshVisibleViewsOnly(updateHdr = false) {
-      updateTopAlertsUI();
-      checkSystemHealthUI();
+      updateTopAlertsUI(); checkSystemHealthUI();
       if (updateHdr) { renderHeader(); renderLeftRail(); }
       if (currentSection === 'dashboard') renderGestorDashboard();
       else if (currentSection === 'report') renderGestorReport();
+      else if (currentSection === 'audit') renderGestorAudit();
       else { renderStoreFilterTabs(); renderFilterPills(); renderSidebarModeTabs(); renderChatList(); }
     }
 
@@ -958,13 +935,17 @@
       const ch = chats.find(c => c.id === selectedChatId), el = document.getElementById('headerCommentCount');
       if (ch && el) el.textContent = getComments(ch.client_phone).length;
     }
+    function updateHeaderAuditCount() {
+      const el = document.getElementById('headerAuditCount');
+      if (selectedChatId && el) el.textContent = getChatAudits(selectedChatId).length;
+    }
 
     function deliveryIcon(st) {
       if (st === 'pending') return '<span title="Enviando...">🕒</span>';
       if (st === 'sent') return '<span title="Enviado">✓</span>';
       if (st === 'delivered') return '<span class="tick-deliv" title="Entregue no celular">✓✓</span>';
       if (st === 'read') return '<span class="tick-read" title="Lida pelo cliente">✓✓</span>';
-      return '<span title="Falhou" style="color:#fca5a5;">❌</span>';
+      return '<span title="Falhou" style="color:#ef4444;">❌</span>';
     }
 
     function renderMediaContent(m) {
@@ -995,7 +976,6 @@
         divDay.innerHTML = `<span>${getDayDividerLabel(m.created_at)}</span>`;
         box.appendChild(divDay);
       }
-
       const div = document.createElement('div');
       if (m.sender_type === 'system') { div.className = 'msg system'; div.textContent = m.body; }
       else {
@@ -1019,20 +999,21 @@
         <button class="btn-theme-toggle" onclick="toggleTheme()" title="Tema Claro / Escuro">${currentTheme === 'light' ? '🌙' : '☀️'}</button>
         <button class="btn-hdr" onclick="toggleMuteSound()" title="Ligar/Silenciar Som">${soundMuted ? '🔇' : '🔊'}</button>
         <button class="btn-hdr" onclick="logout()">Sair</button>`;
-      updateTopAlertsUI();
-      checkSystemHealthUI();
+      updateTopAlertsUI(); checkSystemHealthUI();
     }
 
-    // RAIL LATERAL COM OS BONEQUINHOS DE TODOS OS ATENDENTES!
     function renderLeftRail() {
       const rail = document.getElementById('leftRail'), isGestor = loggedProfile.role === 'gestor';
       const teamMembers = profiles.filter(p => p.role === 'agent' || p.id === loggedProfile.id);
-      // Garante que "Você" apareça primeiro no topo da listinha de bonequinhos!
       teamMembers.sort((a, b) => (b.id === loggedProfile.id ? 1 : 0) - (a.id === loggedProfile.id ? 1 : 0));
 
       rail.innerHTML = `
         <button class="rail-btn ${currentSection === 'chats' ? 'active' : ''}" onclick="switchSection('chats')" title="Atendimentos">🎧</button>
-        ${isGestor ? `<button class="rail-btn ${currentSection === 'dashboard' ? 'active' : ''}" onclick="switchSection('dashboard')" title="Painel Geral, Lojas & Chips">⚙️</button><button class="rail-btn ${currentSection === 'report' ? 'active' : ''}" onclick="switchSection('report')" title="Relatório do Dia">📈</button>` : ''}
+        ${isGestor ? `
+          <button class="rail-btn ${currentSection === 'dashboard' ? 'active' : ''}" onclick="switchSection('dashboard')" title="Painel Geral, Lojas & Chips">⚙️</button>
+          <button class="rail-btn ${currentSection === 'report' ? 'active' : ''}" onclick="switchSection('report')" title="Relatório do Dia">📈</button>
+          <button class="rail-btn ${currentSection === 'audit' ? 'active' : ''}" onclick="switchSection('audit')" title="Fiscalização & Auditoria">🔎</button>
+        ` : ''}
         <div class="rail-divider"></div>
         <div class="rail-team" title="Status da Equipe em Tempo Real">
           ${teamMembers.map(m => {
@@ -1043,13 +1024,9 @@
               <button class="rail-member ${isMe ? 'is-me' : ''}"
                 ${isMe && m.role === 'agent' ? 'onclick="openAgentStatusModal()"' : ''}
                 title="${escapeHtml(m.name)} — ${statusDesc}${isMe && m.role === 'agent' ? ' (Clique para mudar o seu)' : ''}">
-                <div class="rail-avatar-wrap">
-                  <div class="rail-avatar">${isMe ? '🙋' : '👤'}</div>
-                  <span class="rail-status-dot ${dotClass}"></span>
-                </div>
+                <div class="rail-avatar-wrap"><div class="rail-avatar">${isMe ? '🙋' : '👤'}</div><span class="rail-status-dot ${dotClass}"></span></div>
                 <span class="rail-member-name">${isMe ? 'Você' : escapeHtml(m.name.split(' ')[0])}</span>
-              </button>
-            `;
+              </button>`;
           }).join('')}
         </div>
         <div class="rail-divider"></div>
@@ -1079,7 +1056,168 @@
       const gestorView = document.getElementById('gestorView'), chatView = document.getElementById('chatView');
       if (currentSection === 'dashboard' && loggedProfile.role === 'gestor') { gestorView.classList.remove('hidden'); chatView.classList.add('hidden'); renderGestorDashboard(); }
       else if (currentSection === 'report' && loggedProfile.role === 'gestor') { gestorView.classList.remove('hidden'); chatView.classList.add('hidden'); renderGestorReport(); }
+      else if (currentSection === 'audit' && loggedProfile.role === 'gestor') { gestorView.classList.remove('hidden'); chatView.classList.add('hidden'); renderGestorAudit(); }
       else { gestorView.classList.add('hidden'); chatView.classList.remove('hidden'); renderChatInterface(); }
+    }
+
+    // ====== FISCALIZAÇÃO & AUDITORIA DO GESTOR ======
+    function openAuditModal(chatId) {
+      const chat = chats.find(c => c.id === chatId), cli = getClient(chat.client_phone), st = getStore(chat.store_id), ag = getProfile(chat.agent_id);
+      document.getElementById('auditModalTitle').textContent = `🔎 Fiscalizar: ${cli.name} (${st.name})`;
+      renderAuditModalBody(chat, ag);
+      openModal('modalAuditChat');
+    }
+
+    function renderAuditModalBody(chat, ag) {
+      const list = getChatAudits(chat.id);
+      document.getElementById('auditModalBody').innerHTML = `
+        <div style="font-size:12px;color:var(--muted);">Atendente responsável: <strong>${ag ? escapeHtml(ag.name) : 'Na Espera'}</strong> • Anotações visíveis <strong>somente para você (Gestor)</strong> para cobrar/orientar no dia seguinte.</div>
+        <div class="field">
+          <label>Tipo de marcação</label>
+          <select id="auditTagSelect">
+            <option value="❓ Questionar no dia seguinte">❓ Questionar no dia seguinte</option>
+            <option value="⚠️ Atenção ao prazo / regra">⚠️ Atenção ao prazo / regra</option>
+            <option value="🚨 Erro grave / Corrigir">🚨 Erro grave / Corrigir</option>
+            <option value="🌟 Excelente atendimento">🌟 Excelente atendimento</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Observação da fiscalização</label>
+          <textarea id="auditNoteInput" rows="2" placeholder="Ex: Perguntar por que demorou 20 min ou por que não mandou o link do catálogo..."></textarea>
+          <button class="btn-sm btn-primary-sm" style="align-self:flex-end;" onclick="saveAuditNote('${chat.id}')">+ Salvar Marcação</button>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);" />
+        <div style="font-size:12px;font-weight:700;color:var(--muted);">Anotações desta conversa (${list.length}):</div>
+        ${list.length === 0 ? `<div style="text-align:center;padding:14px;color:var(--muted);font-size:12.5px;">Nenhuma marcação de auditoria neste atendimento.</div>` : list.map(a => `
+          <div class="comment-card ${a.resolved ? '' : 'top-important'}">
+            <div style="flex:1;">
+              <div style="font-size:11.5px;font-weight:700;margin-bottom:3px;">${escapeHtml(a.tag_label)} ${a.resolved ? '<span class="pill pill-green">✓ Conversado</span>' : '<span class="pill pill-amber">Pendente</span>'}</div>
+              <div class="comment-text">${escapeHtml(a.note)}</div>
+              <div class="comment-meta">${formatSmartListDateTime(a.created_at)}</div>
+            </div>
+            <div class="comment-controls">
+              <button class="btn-mini" onclick="toggleAuditResolved('${a.id}', ${!a.resolved}, '${chat.id}')">${a.resolved ? '↩️' : '✓'}</button>
+              <button class="btn-mini" style="color:#ef4444;" onclick="deleteAuditNote('${a.id}', '${chat.id}')">🗑️</button>
+            </div>
+          </div>`).join('')}
+      `;
+    }
+
+    async function saveAuditNote(chatId) {
+      const chat = chats.find(c => c.id === chatId);
+      const tag_label = document.getElementById('auditTagSelect').value;
+      const note = document.getElementById('auditNoteInput').value.trim();
+      if (!note) return;
+      const { data, error } = await sb.from('audit_notes').insert({
+        chat_id: chat.id, store_id: chat.store_id, agent_id: chat.agent_id,
+        author_name: loggedProfile.name, tag_label, note
+      }).select().single();
+      if (error) { alert('Erro ao salvar auditoria: ' + error.message); return; }
+      if (data) auditNotes.unshift(data);
+      renderAuditModalBody(chat, getProfile(chat.agent_id));
+      updateHeaderAuditCount();
+    }
+
+    async function toggleAuditResolved(auditId, val, chatId = null) {
+      await sb.from('audit_notes').update({ resolved: val }).eq('id', auditId);
+      const item = auditNotes.find(a => a.id === auditId);
+      if (item) item.resolved = val;
+      if (chatId && document.getElementById('modalAuditChat').classList.contains('open')) {
+        const ch = chats.find(c => c.id === chatId);
+        renderAuditModalBody(ch, getProfile(ch?.agent_id));
+      }
+      if (currentSection === 'audit') renderGestorAudit();
+    }
+
+    async function deleteAuditNote(auditId, chatId = null) {
+      await sb.from('audit_notes').delete().eq('id', auditId);
+      auditNotes = auditNotes.filter(a => a.id !== auditId);
+      if (chatId && document.getElementById('modalAuditChat').classList.contains('open')) {
+        const ch = chats.find(c => c.id === chatId);
+        renderAuditModalBody(ch, getProfile(ch?.agent_id));
+      }
+      updateHeaderAuditCount();
+      if (currentSection === 'audit') renderGestorAudit();
+    }
+
+    function renderGestorAudit() {
+      const activeStores = stores.filter(s => s.active);
+      const filteredNotes = auditNotes.filter(a => {
+        if (auditStoreFilter !== 'todas' && a.store_id !== auditStoreFilter) return false;
+        if (auditStatusFilter === 'pendentes' && a.resolved) return false;
+        if (auditStatusFilter === 'resolvidas' && !a.resolved) return false;
+        return true;
+      });
+      const chatsByStore = chats.filter(c => auditStoreFilter === 'todas' || c.store_id === auditStoreFilter).slice(0, 30);
+
+      document.getElementById('gestorView').innerHTML = `
+        <div class="gestor-top-bar">
+          <h2 style="font-size:18px;font-weight:800;">🔎 Fiscalização & Auditoria de Qualidade</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="store-pill ${auditStoreFilter === 'todas' ? 'active' : ''}" style="${auditStoreFilter === 'todas' ? 'background:#0f172a;' : ''}" onclick="auditStoreFilter='todas'; renderGestorAudit();">Todas Lojas</button>
+            ${activeStores.map(s => {
+              const sv = getStoreVisual(s.id), isAct = auditStoreFilter === s.id;
+              return `<button class="store-pill ${isAct ? 'active' : ''}" style="${isAct ? `background:${sv.main};` : `color:${sv.main};border-color:${sv.main}40;`}" onclick="auditStoreFilter='${s.id}'; renderGestorAudit();">${escapeHtml(s.name)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-header">
+            <h2>📌 Suas Marcações / Questionamentos (${filteredNotes.length})</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="filter-pill ${auditStatusFilter === 'pendentes' ? 'active' : ''}" onclick="auditStatusFilter='pendentes'; renderGestorAudit();">Pendentes p/ Cobrar</button>
+              <button class="filter-pill ${auditStatusFilter === 'resolvidas' ? 'active' : ''}" onclick="auditStatusFilter='resolvidas'; renderGestorAudit();">✓ Já Conversados</button>
+              <button class="filter-pill ${auditStatusFilter === 'todas' ? 'active' : ''}" onclick="auditStatusFilter='todas'; renderGestorAudit();">Todas</button>
+            </div>
+          </div>
+          ${filteredNotes.length === 0 ? `<p style="font-size:13px;color:var(--muted);">Nenhuma marcação de auditoria neste filtro. Abra qualquer conversa e clique em <strong>🔎 Auditorar</strong> para anotar!</p>` : `
+            <table>
+              <thead><tr><th>Data</th><th>Loja</th><th>Atendente</th><th>Cliente</th><th>Marcação & Observação</th><th>Status</th><th>Ações</th></tr></thead>
+              <tbody>
+                ${filteredNotes.map(a => {
+                  const st = getStore(a.store_id), sv = getStoreVisual(a.store_id), ag = getProfile(a.agent_id), ch = chats.find(c => c.id === a.chat_id);
+                  const cli = ch ? getClient(ch.client_phone) : { name: 'Cliente' };
+                  return `
+                    <tr>
+                      <td>${formatSmartListDateTime(a.created_at)}</td>
+                      <td><span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};">${escapeHtml(st.name)}</span></td>
+                      <td><strong>${ag ? escapeHtml(ag.name) : '—'}</strong></td>
+                      <td>${escapeHtml(cli.name)}</td>
+                      <td style="max-width:300px;"><strong>${escapeHtml(a.tag_label)}</strong><br/><span style="font-size:12.5px;">${escapeHtml(a.note)}</span></td>
+                      <td><span class="pill ${a.resolved ? 'pill-green' : 'pill-amber'}">${a.resolved ? '✓ Conversado' : 'Pendente'}</span></td>
+                      <td style="display:flex;gap:5px;flex-wrap:wrap;">
+                        ${ch ? `<button class="btn-sm" onclick="gestorInspectChat('${ch.id}')">👁️ Abrir Chat</button>` : ''}
+                        <button class="btn-sm" onclick="toggleAuditResolved('${a.id}', ${!a.resolved})">${a.resolved ? 'Reabrir' : '✓ Resolver'}</button>
+                        <button class="btn-sm btn-danger-sm" onclick="deleteAuditNote('${a.id}')">🗑️</button>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>`}
+        </div>
+
+        <div class="section-card">
+          <div class="section-header"><h2>📋 Atendimentos Recentes da Loja Selecionada (Clique para Fiscalizar)</h2></div>
+          <table>
+            <thead><tr><th>Data / Hora</th><th>Loja</th><th>Cliente</th><th>Atendente</th><th>Status</th><th>Fiscalizar</th></tr></thead>
+            <tbody>
+              ${chatsByStore.map(c => {
+                const st = getStore(c.store_id), sv = getStoreVisual(c.store_id), cli = getClient(c.client_phone), ag = getProfile(c.agent_id);
+                const cnt = getChatAudits(c.id).length;
+                return `
+                  <tr>
+                    <td>${formatSmartListDateTime(c.last_message_at)}</td>
+                    <td><span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};">${escapeHtml(st.name)}</span></td>
+                    <td><strong>${escapeHtml(cli.name)}</strong></td>
+                    <td>${ag ? escapeHtml(ag.name) : 'Espera'}</td>
+                    <td><span class="pill ${c.status === 'archived' ? 'pill-green' : c.status === 'active' ? 'pill-blue' : 'pill-red'}">${c.status === 'archived' ? 'Finalizado' : c.status === 'active' ? 'Ativo' : 'Espera'}</span></td>
+                    <td><button class="btn-sm" onclick="gestorInspectChat('${c.id}')">👁️ Abrir ${cnt > 0 ? `(${cnt})` : ''}</button></td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
     }
 
     async function runSystemReset(mode) {
@@ -1090,8 +1228,9 @@
         alert('✅ Painel zerado! Só vai aparecer quem mandar mensagem a partir de agora.');
       } else if (mode === 'delete_all') {
         if (!confirm('ATENÇÃO: Isso vai apagar TODOS os chats e mensagens de teste do banco. Tem certeza?')) return;
-        await sb.from('daily_help_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-        await sb.from('chats').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        const { error: e1 } = await sb.from('daily_help_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        const { error: e2 } = await sb.from('chats').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        if (e1 || e2) { alert('Erro ao apagar: ' + (e1?.message || e2?.message)); return; }
         selectedChatId = null; selectedMessages = []; closeModal('modalResetSystem'); await loadAllData(); renderApp();
         alert('🗑️ Todos os chats de teste foram apagados! Tudo zerado.');
       }
@@ -1330,14 +1469,13 @@
         <div class="section-card">
           <div class="section-header"><h2>📋 Relatório Completo de Atendimentos do Dia</h2></div>
           <table><thead><tr><th>Data / Hora</th><th>Cliente</th><th>Empresa</th><th>Vendedor</th><th>Msgs</th><th>Status</th><th>Auditoria</th></tr></thead><tbody>
-            ${todayChats.map(c => { const st = getStore(c.store_id), cli = getClient(c.client_phone), ag = getProfile(c.agent_id), hp = getProfile(c.helper_id); return `<tr><td>${formatSmartListDateTime(c.last_message_at)}</td><td><strong>${escapeHtml(cli.name)}</strong><br><small style="color:var(--muted);">${escapeHtml(formatPhoneDisplay(c.client_phone))}</small></td><td>${escapeHtml(st.name)}</td><td>${ag ? escapeHtml(ag.name) : '—'}${hp ? ` (🤝 ${escapeHtml(hp.name)})` : ''}</td><td>${(c.msgs || []).length}</td><td><span class="pill ${c.status === 'archived' ? 'pill-green' : c.status === 'active' ? 'pill-blue' : 'pill-red'}">${c.status === 'archived' ? 'Finalizado' : c.status === 'active' ? 'Ativo' : 'Espera'}</span></td><td><button class="btn-sm" onclick="gestorInspectChat('${c.id}')">👁️ Abrir</button></td></tr>`; }).join('')}
+            ${todayChats.map(c => { const st = getStore(c.store_id), sv = getStoreVisual(c.store_id), cli = getClient(c.client_phone), ag = getProfile(c.agent_id), hp = getProfile(c.helper_id); return `<tr><td>${formatSmartListDateTime(c.last_message_at)}</td><td><strong>${escapeHtml(cli.name)}</strong><br><small style="color:var(--muted);">${escapeHtml(formatPhoneDisplay(c.client_phone))}</small></td><td><span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};">${escapeHtml(st.name)}</span></td><td>${ag ? escapeHtml(ag.name) : '—'}${hp ? ` (🤝 ${escapeHtml(hp.name)})` : ''}</td><td>${(c.msgs || []).length}</td><td><span class="pill ${c.status === 'archived' ? 'pill-green' : c.status === 'active' ? 'pill-blue' : 'pill-red'}">${c.status === 'archived' ? 'Finalizado' : c.status === 'active' ? 'Ativo' : 'Espera'}</span></td><td><button class="btn-sm" onclick="gestorInspectChat('${c.id}')">👁️ Abrir</button></td></tr>`; }).join('')}
           </tbody></table>
         </div>`;
     }
     async function gestorInspectChat(chatId) { currentSection = 'chats'; selectedStoreFilter = 'todas'; const ch = chats.find(c => c.id === chatId); sidebarTab = (ch && isWaitingInQueue(ch)) ? 'queue' : 'chats'; await selectChat(chatId); renderApp(); }
     async function gestorFilterAgentChats(agentId) { gestorAgentFilter = agentId; currentSection = 'chats'; selectedStoreFilter = 'todas'; sidebarTab = 'chats'; const first = chats.find(c => c.agent_id === agentId && c.status !== 'archived'); if (first) await selectChat(first.id); renderApp(); }
 
-    // ====== FILTROS UNIFICADOS POR LOJA + STATUS ======
     function getScopedChats(ignoreTab = false) {
       return chats.filter(c => {
         if (c.status === 'archived') return false;
@@ -1358,9 +1496,8 @@
       el.innerHTML = `
         <button class="store-pill ${selectedStoreFilter === 'todas' ? 'active' : ''}" style="${selectedStoreFilter === 'todas' ? 'background:#0f172a;' : ''}" onclick="setStoreFilter('todas')">Todas</button>
         ${activeStores.map(s => {
-          const sv = getStoreVisual(s.id);
-          const isAct = selectedStoreFilter === s.id;
-          return `<button class="store-pill ${isAct ? 'active' : ''}" style="${isAct ? `background:${sv.main};` : `color:${sv.main};border-color:${sv.main}40;`}" onclick="setStoreFilter('${s.id}')">${escapeHtml(s.name)}</button>`;
+          const sv = getStoreVisual(s.id), isAct = selectedStoreFilter === s.id;
+          return `<button class="store-pill ${isAct ? 'active' : ''}" style="${isAct ? `background:${sv.main};` : `color:${sv.main};border-color:${sv.main}45;`}" onclick="setStoreFilter('${s.id}')">${escapeHtml(s.name)}</button>`;
         }).join('')}`;
     }
 
@@ -1455,7 +1592,7 @@
 
         return `
           <div class="chat-item ${c.id === selectedChatId ? 'active' : ''} ${c.unread_count > 0 ? 'has-unread' : ''} ${c.pinned ? 'is-pinned' : ''}"
-            style="border-left-color:${isHelping || c.status === 'waiting_help' ? '#38bdf8' : sv.stripe};"
+            style="border-left-color:${isHelping || c.status === 'waiting_help' ? '#7c3aed' : sv.stripe};"
             onclick="selectChat('${c.id}')">
             <div class="avatar-wrap"><div class="avatar" style="background:${getAvatarColor(cli.name)};">${escapeHtml(getInitials(cli.name))}</div><div class="avatar-wpp-dot">✓</div></div>
             <div class="chat-meta-col">
@@ -1478,13 +1615,12 @@
     }
 
     async function selectChat(id) {
-      selectedChatId = id; pendingAttachment = null;
+      selectedChatId = id; clearPendingAttachment();
       const chat = chats.find(c => c.id === id);
       if (chat && loggedProfile.role !== 'gestor' && !isWaitingInQueue(chat) && chat.unread_count > 0) {
         chat.unread_count = 0;
         sb.from('chats').update({ unread_count: 0 }).eq('id', id);
       }
-      // Mostra carregando imediatamente antes do await para sensação instantânea
       renderFilterPills(); renderChatList();
       const box = document.getElementById('messagesBox');
       if (box) box.innerHTML = `<div style="text-align:center;color:var(--muted);padding:30px;font-size:13px;">⏳ Carregando histórico completo...</div>`;
@@ -1499,6 +1635,7 @@
       const st = getStore(chat.store_id), sv = getStoreVisual(chat.store_id), cli = getClient(chat.client_phone), ag = getProfile(chat.agent_id), hp = getProfile(chat.helper_id);
       const chip = chips.find(ch => ch.id === chat.chip_id) || chips.find(ch => (ch.store_ids || []).includes(chat.store_id) && ch.in_use);
       const waiting = isWaitingReply(chat), isGestor = loggedProfile.role === 'gestor', commentsCount = getComments(chat.client_phone).length;
+      const auditCount = isGestor ? getChatAudits(chat.id).length : 0;
       const isHelpingHere = loggedProfile.role === 'agent' && chat.helper_id === loggedProfile.id && chat.agent_id !== loggedProfile.id, inQueue = isWaitingInQueue(chat);
 
       lastRenderedDayKey = '';
@@ -1512,15 +1649,16 @@
                 <span class="editable-name" onclick="openEditClientModal('${chat.id}')" title="Editar nome e etiqueta">${escapeHtml(cli.name)} ✏️</span>
                 ${cli.tag_text ? `<span class="chat-tag-mini" style="background:${cli.tag_color};color:${getContrastColor(cli.tag_color)};cursor:pointer;font-size:10.5px;padding:2px 8px;border-radius:99px;" onclick="openEditClientModal('${chat.id}')">${escapeHtml(cli.tag_text)}</span>` : ''}
                 <span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};font-size:11px;">${escapeHtml(st.name)}</span>
-                <span class="pill ${inQueue ? 'pill-red' : 'pill-green'}">${inQueue ? 'Aguardando' : 'Ativo'}</span>
+                <span class="pill ${inQueue ? 'pill-red' : chat.status === 'archived' ? 'pill-gray' : 'pill-green'}">${inQueue ? 'Aguardando' : chat.status === 'archived' ? 'Finalizado' : 'Ativo'}</span>
               </h3>
               <p>${escapeHtml(formatPhoneDisplay(chat.client_phone))} • Dono: <strong>${ag ? escapeHtml(ag.name) : 'Espera'}</strong>${hp ? ` (🤝 ${escapeHtml(hp.name)})` : ''} • Chip: ${chip ? escapeHtml(chip.phone) : 'Auto'}</p>
             </div>
           </div>
           <div class="chat-actions">
+            ${isGestor ? `<button class="btn-sm btn-audit-sm" onclick="openAuditModal('${chat.id}')">🔎 Auditorar <span id="headerAuditCount" class="count-balloon" style="background:#7c3aed;">${auditCount}</span></button>` : ''}
             <button class="btn-sm" onclick="openClientInfoModal('${chat.id}')">👤 Sobre o Cliente <span id="headerCommentCount" class="count-balloon">${commentsCount}</span></button>
             <button class="btn-sm" onclick="openTransferModal()">🔁 Transferir</button>
-            <button class="btn-sm btn-danger-sm" onclick="openCloseConfirm('${chat.id}')">✓ Encerrar</button>
+            ${chat.status !== 'archived' ? `<button class="btn-sm btn-danger-sm" onclick="openCloseConfirm('${chat.id}')">✓ Encerrar</button>` : ''}
           </div>
         </div>
         ${isGestor ? `<div class="banner-strip gestor-silent-banner">👁️ <strong>Modo Supervisor:</strong> Abrir ou responder aqui não tira da espera e não apaga a bolinha verde da equipe.</div>` : ''}
@@ -1530,7 +1668,7 @@
         ${!isGestor && inQueue ? `
           <div class="wait-action-bar">
             <div><strong style="font-size:13.5px;">${chat.status === 'waiting_help' ? `🤝 Ajuda para ${ag ? escapeHtml(ag.name) : 'colega'} (volta ${ag?.return_time || '?'})` : 'Atendimento Não Iniciado'}</strong><div style="font-size:12px;color:var(--muted);">Puxe o atendimento para responder a este cliente</div></div>
-            ${chat.status === 'waiting_help' ? `<button class="btn-send" style="background:#2563eb;" onclick="helpFromQueue('${chat.id}')">🤝 Ajudar Colega</button>` : `<button class="btn-send" onclick="pullFromQueue('${chat.id}')">▶ Iniciar Atendimento</button>`}
+            ${chat.status === 'waiting_help' ? `<button class="btn-send" style="background:#7c3aed;" onclick="helpFromQueue('${chat.id}')">🤝 Ajudar Colega</button>` : `<button class="btn-send" onclick="pullFromQueue('${chat.id}')">▶ Iniciar Atendimento</button>`}
           </div>
         ` : `
           <div class="composer-wrapper">
@@ -1578,46 +1716,17 @@
     }
 
     function classifyFile(file) { const m = file.type || ''; return m.startsWith('image/') ? 'image' : m.startsWith('video/') ? 'video' : m.startsWith('audio/') ? 'audio' : 'document'; }
-
-    function clearPendingAttachment() {
-      if (pendingAttachment?.previewUrl) URL.revokeObjectURL(pendingAttachment.previewUrl);
-      pendingAttachment = null;
-      renderAttachmentPreview();
-    }
-
-    function setPendingAttachment(file) {
-      clearPendingAttachment();
-      const mediaType = classifyFile(file);
-      const previewUrl = mediaType === 'image' ? URL.createObjectURL(file) : '';
-      pendingAttachment = { file, mediaType, name: file.name || 'arquivo', previewUrl };
-      renderAttachmentPreview();
-    }
-
-    function handleFilePicked(file) {
-      if (!file) return;
-      setPendingAttachment(file);
-      document.getElementById('hiddenFileInput').value = '';
-      focusComposer(true);
-    }
+    function clearPendingAttachment() { if (pendingAttachment?.previewUrl) URL.revokeObjectURL(pendingAttachment.previewUrl); pendingAttachment = null; renderAttachmentPreview(); }
+    function setPendingAttachment(file) { clearPendingAttachment(); const mediaType = classifyFile(file), previewUrl = mediaType === 'image' ? URL.createObjectURL(file) : ''; pendingAttachment = { file, mediaType, name: file.name || 'arquivo', previewUrl }; renderAttachmentPreview(); }
+    function handleFilePicked(file) { if (!file) return; setPendingAttachment(file); document.getElementById('hiddenFileInput').value = ''; focusComposer(true); }
     function handlePasteFile(e) { const items = e.clipboardData?.items || []; for (const it of items) { if (it.kind === 'file') { const f = it.getAsFile(); if (f) { e.preventDefault(); handleFilePicked(f); return; } } } }
     function handleDropFile(e) { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) handleFilePicked(f); }
-
     function renderAttachmentPreview() {
       const bar = document.getElementById('attachPreviewBar'); if (!bar) return;
       if (!pendingAttachment) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
       bar.classList.remove('hidden');
       const sizeKb = Math.max(1, Math.round(pendingAttachment.file.size / 1024));
-      bar.innerHTML = `
-        <div class="attach-preview-left">
-          ${pendingAttachment.mediaType === 'image' && pendingAttachment.previewUrl
-            ? `<img class="attach-thumb-preview" src="${pendingAttachment.previewUrl}" alt="Prévia" />`
-            : `<span style="font-size:26px;">${pendingAttachment.mediaType === 'video' ? '🎥' : pendingAttachment.mediaType === 'audio' ? '🎤' : '📄'}</span>`}
-          <div>
-            <div><strong>${escapeHtml(pendingAttachment.name)}</strong></div>
-            <div style="font-size:11px;color:var(--muted);">Pronto para enviar (${sizeKb} KB) • Adicione uma legenda abaixo se quiser</div>
-          </div>
-        </div>
-        <button class="btn-sm btn-danger-sm" onclick="clearPendingAttachment(); focusComposer(true);">✕ Remover</button>`;
+      bar.innerHTML = `<div class="attach-preview-left">${pendingAttachment.mediaType === 'image' && pendingAttachment.previewUrl ? `<img class="attach-thumb-preview" src="${pendingAttachment.previewUrl}" alt="Prévia" />` : `<span style="font-size:26px;">${pendingAttachment.mediaType === 'video' ? '🎥' : pendingAttachment.mediaType === 'audio' ? '🎤' : '📄'}</span>`}<div><div><strong>${escapeHtml(pendingAttachment.name)}</strong></div><div style="font-size:11px;color:var(--muted);">Pronto para enviar (${sizeKb} KB) • Adicione legenda se quiser</div></div></div><button class="btn-sm btn-danger-sm" onclick="clearPendingAttachment(); focusComposer(true);">✕ Remover</button>`;
     }
 
     let tempTagColor = '#16a34a';
@@ -1634,10 +1743,7 @@
     }
     function pickTagColor(col) {
       tempTagColor = col;
-      document.querySelectorAll('.swatch').forEach(el => {
-        const bg = el.style.background;
-        el.classList.toggle('selected', bg === col || rgbToHex(bg) === col.toLowerCase());
-      });
+      document.querySelectorAll('.swatch').forEach(el => { const bg = el.style.background; el.classList.toggle('selected', bg === col || rgbToHex(bg) === col.toLowerCase()); });
       document.getElementById('editClientTagColorPicker').value = col; updateTagPreview();
     }
     function rgbToHex(rgb) { const m = rgb.match(/\d+/g); return m ? '#' + m.slice(0, 3).map(x => Number(x).toString(16).padStart(2, '0')).join('') : rgb; }
@@ -1653,8 +1759,7 @@
       const newTag = document.getElementById('editClientTagInput').value.trim();
       await sb.from('clients').update({ name: newName, tag_text: newTag, tag_color: tempTagColor, updated_at: new Date().toISOString() }).eq('phone', chat.client_phone);
       clientsMap[chat.client_phone] = { ...getClient(chat.client_phone), name: newName, tag_text: newTag, tag_color: tempTagColor };
-      closeModal('modalEditClientName'); renderChatList();
-      if (selectedChatId === chatId) renderActiveChat(true);
+      closeModal('modalEditClientName'); renderChatList(); if (selectedChatId === chatId) renderActiveChat(true);
     }
 
     function openClientInfoModal(chatId) { const chat = chats.find(c => c.id === chatId); document.getElementById('clientInfoTitle').textContent = `👤 Sobre ${getClient(chat.client_phone).name}`; renderClientInfoModalBody(chat); openModal('modalClientInfo'); }
