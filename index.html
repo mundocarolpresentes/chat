@@ -93,11 +93,7 @@
     .conn-ok { background: rgba(34,197,94,0.22); color: #dcfce7; border: 1px solid rgba(74,222,128,0.45); }
     .conn-bad { background: #dc2626; color: #fff; border: 1px solid #fca5a5; animation: pulse 1.2s infinite; }
 
-    .global-alert-banner {
-      background: linear-gradient(90deg, #b91c1c, #dc2626); color: #fff; padding: 8px 16px;
-      font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px;
-      border-bottom: 1px solid #fca5a5; z-index: 24; flex-shrink: 0; text-align: center;
-    }
+    .global-alert-banner { background: linear-gradient(90deg, #b91c1c, #dc2626); color: #fff; padding: 8px 16px; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; border-bottom: 1px solid #fca5a5; z-index: 24; flex-shrink: 0; text-align: center; }
 
     .user-chip { display: inline-flex; align-items: center; gap: 7px; background: rgba(255,255,255,0.16); color: #fff; padding: 4px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; border: 1px solid rgba(255,255,255,0.25); }
     .status-dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
@@ -113,7 +109,7 @@
     .btn-theme-toggle { width: 40px; height: 28px; border-radius: 99px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.35); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
     @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.65); } 50% { box-shadow: 0 0 0 6px rgba(255,255,255,0); } }
 
-    /* WORKSPACE & RAIL COM BONEQUINHOS */
+    /* WORKSPACE & RAIL */
     .workspace { flex: 1; display: flex; overflow: hidden; }
     .left-rail { width: 74px; background: var(--bg-rail); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 10px 4px; gap: 8px; flex-shrink: 0; overflow-y: auto; }
     .rail-btn { width: 42px; height: 38px; border-radius: 10px; border: none; background: transparent; color: var(--muted); font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -253,7 +249,7 @@
     .day-divider { align-self: center; margin: 8px 0; }
     .day-divider span { background: var(--bg-panel); color: var(--muted); border: 1px solid var(--border); font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 99px; box-shadow: var(--shadow); }
 
-    /* MENSAGENS SUAVES ESTILO WHATSAPP */
+    /* MENSAGENS SUAVES */
     .messages { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 8px; }
     .msg { max-width: 70%; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.45; box-shadow: var(--shadow); word-wrap: break-word; }
     .msg-body { white-space: pre-wrap; }
@@ -280,7 +276,7 @@
     .doc-card { display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.05); padding: 8px 11px; border-radius: 8px; text-decoration: none; color: inherit; }
     .typing-bar { background: var(--bubble-ia); color: var(--bubble-ia-text); padding: 6px 18px; font-size: 12px; font-weight: 600; }
 
-    /* COMPOSER + PRÉVIA MINIATURA DE IMAGEM */
+    /* COMPOSER + PRÉVIA MINIATURA */
     .wait-action-bar { background: var(--bg-panel); border-top: 1px solid var(--border); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .composer-wrapper { position: relative; background: var(--bg-panel); border-top: 1px solid var(--border); }
     .attach-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: var(--bg-sub); border-bottom: 1px solid var(--border); font-size: 12.5px; }
@@ -334,6 +330,8 @@
     .lightbox-backdrop.open { display: flex; }
     .lightbox-backdrop img { max-width: 92vw; max-height: 82vh; border-radius: 10px; }
     .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .qr-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; text-align: center; }
+    .qr-box img { width: 260px; height: 260px; border-radius: 12px; border: 4px solid #fff; box-shadow: var(--shadow); background: #fff; }
   </style>
 </head>
 <body>
@@ -388,10 +386,17 @@
 
   <div id="chatCtxMenu" class="chat-ctx-menu"></div>
 
-  <!-- MODAL: AUDITORIA / FISCALIZAÇÃO DO GESTOR NA CONVERSA -->
+  <!-- MODAL: QR CODE AO VIVO DO CHIP -->
+  <div class="modal-backdrop" id="modalQrCode">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head"><span id="qrModalTitle">📷 Conectar WhatsApp</span><button class="modal-close" onclick="closeModal('modalQrCode')">✕</button></div>
+      <div class="modal-body" id="qrModalBody"></div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="modalAuditChat">
     <div class="modal">
-      <div class="modal-head"><span id="auditModalTitle">🔎 Fiscalização & Auditoria do Gestor</span><button class="modal-close" onclick="closeModal('modalAuditChat')">✕</button></div>
+      <div class="modal-head"><span id="auditModalTitle">🔎 Fiscalização & Auditoria</span><button class="modal-close" onclick="closeModal('modalAuditChat')">✕</button></div>
       <div class="modal-body" id="auditModalBody"></div>
     </div>
   </div>
@@ -513,7 +518,7 @@
     // 🔑 COLE SUA PUBLISHABLE KEY DO SUPABASE AQUI:
     // ============================================================
     const SUPABASE_URL = 'https://rnonbyrgejmgipacvoam.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_bo6FbykF8lq6ltIE4OtNbg_NM81hAbd';
+    const SUPABASE_KEY = 'COLE_SUA_PUBLISHABLE_KEY_AQUI';
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -595,11 +600,11 @@
     let clientsMap = {}, commentsMap = {};
     let currentSection = 'chats', sidebarTab = 'chats';
     let selectedStoreFilter = 'todas', activeFilter = 'todos', gestorAgentFilter = 'todos';
-    let auditStoreFilter = 'todas', auditStatusFilter = 'pendentes';
+    let auditStoreFilter = 'todas', auditStatusFilter = 'pendentes', activeQrChipId = null;
     let selectedChatId = null, pendingCloseChatId = null, lastBeepTimestamp = 0, realtimeInitialized = false, pendingAttachment = null;
     let mediaRecorder = null, audioChunks = [], isRecordingAudio = false, lastRenderedDayKey = '';
 
-    // CORES OFICIAIS DAS 3 EMPRESAS: Mundo Carol (Vermelho), MC Embalagens (Azul Escuro), Criativo (Roxo)
+    // CORES OFICIAIS: Mundo Carol (Vermelho), MC Embalagens (Azul Escuro), Criativo (Roxo)
     const storeThemeColors = {
       loja1: { main: '#dc2626', softBg: 'rgba(220, 38, 38, 0.11)', stripe: '#dc2626' },
       loja2: { main: '#1e3a8a', softBg: 'rgba(30, 58, 138, 0.12)', stripe: '#1e3a8a' },
@@ -706,7 +711,6 @@
       });
     }
 
-    // MONITOR DE SAÚDE (CARTEIRO + CHIPS + INTERNET)
     let networkOk = navigator.onLine;
     window.addEventListener('online', () => { networkOk = true; checkSystemHealthUI(); });
     window.addEventListener('offline', () => { networkOk = false; checkSystemHealthUI(); });
@@ -755,7 +759,6 @@
       });
     }, 1000);
 
-    // AUTH
     (function initAuth() {
       const savedEmail = localStorage.getItem('central_last_email');
       if (savedEmail) document.getElementById('loginEmail').value = savedEmail;
@@ -826,7 +829,6 @@
       const me = profiles.find(p => p.id === loggedProfile.id); if (me) loggedProfile = me;
     }
 
-    // CARREGA TODO O HISTÓRICO DO CLIENTE NA ÍNTEGRA (INCLUSIVE DE CHATS ANTERIORES)
     async function loadChatMessages(chatId) {
       const targetChat = chats.find(c => c.id === chatId);
       if (!targetChat) { selectedMessages = []; return; }
@@ -900,6 +902,7 @@
           if (data) chips = data;
           checkSystemHealthUI();
           if (loggedProfile.role === 'gestor' && currentSection === 'dashboard') renderGestorDashboard();
+          if (activeQrChipId && document.getElementById('modalQrCode').classList.contains('open')) renderQrModal();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'system_settings' }, (payload) => {
           if (payload.new) { systemSettings = payload.new; checkSystemHealthUI(); }
@@ -1060,7 +1063,56 @@
       else { gestorView.classList.add('hidden'); chatView.classList.remove('hidden'); renderChatInterface(); }
     }
 
-    // ====== FISCALIZAÇÃO & AUDITORIA DO GESTOR ======
+    // ====== QR CODE AO VIVO NO GESTOR ======
+    async function requestChipQr(chipId, confirmSwap = false) {
+      const ch = chips.find(c => c.id === chipId);
+      if (!ch) return;
+      if (confirmSwap && !confirm(`Deseja desconectar o número atual (${ch.phone}) do slot "${ch.instance_name}" e gerar um NOVO QR Code?`)) return;
+      activeQrChipId = chipId;
+      document.getElementById('qrModalTitle').textContent = `📷 QR Code — ${ch.instance_name} (${ch.role_label})`;
+      renderQrModal();
+      openModal('modalQrCode');
+      if (confirmSwap || !ch.qr_code) {
+        await sb.from('whatsapp_chips').update({ command: 'new_qr', qr_code: '' }).eq('id', chipId);
+      }
+    }
+
+    async function disconnectChipCmd(chipId) {
+      const ch = chips.find(c => c.id === chipId);
+      if (!ch || !confirm(`Desconectar o WhatsApp ${ch.phone} de "${ch.instance_name}"?`)) return;
+      await sb.from('whatsapp_chips').update({ command: 'disconnect' }).eq('id', chipId);
+    }
+
+    function renderQrModal() {
+      const ch = chips.find(c => c.id === activeQrChipId);
+      const body = document.getElementById('qrModalBody');
+      if (!ch) return;
+      if (ch.status === 'conectado') {
+        body.innerHTML = `
+          <div class="qr-box">
+            <div style="font-size:48px;">✅</div>
+            <strong style="font-size:16px;color:#16a34a;">WhatsApp Conectado!</strong>
+            <p style="font-size:13.5px;color:var(--muted);">Número ativo: <strong>${escapeHtml(ch.phone)}</strong></p>
+            <button class="btn-send" onclick="closeModal('modalQrCode')">Concluir</button>
+          </div>`;
+      } else if (ch.qr_code) {
+        body.innerHTML = `
+          <div class="qr-box">
+            <p style="font-size:13px;color:var(--muted);">Abra o WhatsApp no celular → <strong>Aparelhos conectados</strong> → <strong>Conectar aparelho</strong> e aponte para a tela:</p>
+            <img src="${ch.qr_code}" alt="QR Code WhatsApp" />
+            <small style="color:var(--muted);">Atualiza automaticamente assim que você ler...</small>
+          </div>`;
+      } else {
+        body.innerHTML = `
+          <div class="qr-box">
+            <div style="font-size:34px;">⏳</div>
+            <strong>Gerando novo QR Code...</strong>
+            <p style="font-size:12.5px;color:var(--muted);">Aguarde 3 a 5 segundos (certifique-se que o <code>Iniciar_Carteiro.bat</code> está aberto no PC).</p>
+          </div>`;
+      }
+    }
+
+    // ====== FISCALIZAÇÃO & AUDITORIA ======
     function openAuditModal(chatId) {
       const chat = chats.find(c => c.id === chatId), cli = getClient(chat.client_phone), st = getStore(chat.store_id), ag = getProfile(chat.agent_id);
       document.getElementById('auditModalTitle').textContent = `🔎 Fiscalizar: ${cli.name} (${st.name})`;
@@ -1071,7 +1123,7 @@
     function renderAuditModalBody(chat, ag) {
       const list = getChatAudits(chat.id);
       document.getElementById('auditModalBody').innerHTML = `
-        <div style="font-size:12px;color:var(--muted);">Atendente responsável: <strong>${ag ? escapeHtml(ag.name) : 'Na Espera'}</strong> • Anotações visíveis <strong>somente para você (Gestor)</strong> para cobrar/orientar no dia seguinte.</div>
+        <div style="font-size:12px;color:var(--muted);">Atendente: <strong>${ag ? escapeHtml(ag.name) : 'Na Espera'}</strong> • Anotações visíveis <strong>somente para você (Gestor)</strong>.</div>
         <div class="field">
           <label>Tipo de marcação</label>
           <select id="auditTagSelect">
@@ -1083,59 +1135,38 @@
         </div>
         <div class="field">
           <label>Observação da fiscalização</label>
-          <textarea id="auditNoteInput" rows="2" placeholder="Ex: Perguntar por que demorou 20 min ou por que não mandou o link do catálogo..."></textarea>
+          <textarea id="auditNoteInput" rows="2" placeholder="Ex: Perguntar por que demorou ou por que não mandou o link do catálogo..."></textarea>
           <button class="btn-sm btn-primary-sm" style="align-self:flex-end;" onclick="saveAuditNote('${chat.id}')">+ Salvar Marcação</button>
         </div>
         <hr style="border:none;border-top:1px solid var(--border);" />
         <div style="font-size:12px;font-weight:700;color:var(--muted);">Anotações desta conversa (${list.length}):</div>
-        ${list.length === 0 ? `<div style="text-align:center;padding:14px;color:var(--muted);font-size:12.5px;">Nenhuma marcação de auditoria neste atendimento.</div>` : list.map(a => `
+        ${list.length === 0 ? `<div style="text-align:center;padding:14px;color:var(--muted);font-size:12.5px;">Nenhuma marcação neste atendimento.</div>` : list.map(a => `
           <div class="comment-card ${a.resolved ? '' : 'top-important'}">
-            <div style="flex:1;">
-              <div style="font-size:11.5px;font-weight:700;margin-bottom:3px;">${escapeHtml(a.tag_label)} ${a.resolved ? '<span class="pill pill-green">✓ Conversado</span>' : '<span class="pill pill-amber">Pendente</span>'}</div>
-              <div class="comment-text">${escapeHtml(a.note)}</div>
-              <div class="comment-meta">${formatSmartListDateTime(a.created_at)}</div>
-            </div>
-            <div class="comment-controls">
-              <button class="btn-mini" onclick="toggleAuditResolved('${a.id}', ${!a.resolved}, '${chat.id}')">${a.resolved ? '↩️' : '✓'}</button>
-              <button class="btn-mini" style="color:#ef4444;" onclick="deleteAuditNote('${a.id}', '${chat.id}')">🗑️</button>
-            </div>
-          </div>`).join('')}
-      `;
+            <div style="flex:1;"><div style="font-size:11.5px;font-weight:700;margin-bottom:3px;">${escapeHtml(a.tag_label)} ${a.resolved ? '<span class="pill pill-green">✓ Conversado</span>' : '<span class="pill pill-amber">Pendente</span>'}</div><div class="comment-text">${escapeHtml(a.note)}</div><div class="comment-meta">${formatSmartListDateTime(a.created_at)}</div></div>
+            <div class="comment-controls"><button class="btn-mini" onclick="toggleAuditResolved('${a.id}', ${!a.resolved}, '${chat.id}')">${a.resolved ? '↩️' : '✓'}</button><button class="btn-mini" style="color:#ef4444;" onclick="deleteAuditNote('${a.id}', '${chat.id}')">🗑️</button></div>
+          </div>`).join('')}`;
     }
 
     async function saveAuditNote(chatId) {
-      const chat = chats.find(c => c.id === chatId);
-      const tag_label = document.getElementById('auditTagSelect').value;
-      const note = document.getElementById('auditNoteInput').value.trim();
+      const chat = chats.find(c => c.id === chatId), tag_label = document.getElementById('auditTagSelect').value, note = document.getElementById('auditNoteInput').value.trim();
       if (!note) return;
-      const { data, error } = await sb.from('audit_notes').insert({
-        chat_id: chat.id, store_id: chat.store_id, agent_id: chat.agent_id,
-        author_name: loggedProfile.name, tag_label, note
-      }).select().single();
+      const { data, error } = await sb.from('audit_notes').insert({ chat_id: chat.id, store_id: chat.store_id, agent_id: chat.agent_id, author_name: loggedProfile.name, tag_label, note }).select().single();
       if (error) { alert('Erro ao salvar auditoria: ' + error.message); return; }
       if (data) auditNotes.unshift(data);
-      renderAuditModalBody(chat, getProfile(chat.agent_id));
-      updateHeaderAuditCount();
+      renderAuditModalBody(chat, getProfile(chat.agent_id)); updateHeaderAuditCount();
     }
 
     async function toggleAuditResolved(auditId, val, chatId = null) {
       await sb.from('audit_notes').update({ resolved: val }).eq('id', auditId);
-      const item = auditNotes.find(a => a.id === auditId);
-      if (item) item.resolved = val;
-      if (chatId && document.getElementById('modalAuditChat').classList.contains('open')) {
-        const ch = chats.find(c => c.id === chatId);
-        renderAuditModalBody(ch, getProfile(ch?.agent_id));
-      }
+      const item = auditNotes.find(a => a.id === auditId); if (item) item.resolved = val;
+      if (chatId && document.getElementById('modalAuditChat').classList.contains('open')) { const ch = chats.find(c => c.id === chatId); renderAuditModalBody(ch, getProfile(ch?.agent_id)); }
       if (currentSection === 'audit') renderGestorAudit();
     }
 
     async function deleteAuditNote(auditId, chatId = null) {
       await sb.from('audit_notes').delete().eq('id', auditId);
       auditNotes = auditNotes.filter(a => a.id !== auditId);
-      if (chatId && document.getElementById('modalAuditChat').classList.contains('open')) {
-        const ch = chats.find(c => c.id === chatId);
-        renderAuditModalBody(ch, getProfile(ch?.agent_id));
-      }
+      if (chatId && document.getElementById('modalAuditChat').classList.contains('open')) { const ch = chats.find(c => c.id === chatId); renderAuditModalBody(ch, getProfile(ch?.agent_id)); }
       updateHeaderAuditCount();
       if (currentSection === 'audit') renderGestorAudit();
     }
@@ -1155,13 +1186,9 @@
           <h2 style="font-size:18px;font-weight:800;">🔎 Fiscalização & Auditoria de Qualidade</h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="store-pill ${auditStoreFilter === 'todas' ? 'active' : ''}" style="${auditStoreFilter === 'todas' ? 'background:#0f172a;' : ''}" onclick="auditStoreFilter='todas'; renderGestorAudit();">Todas Lojas</button>
-            ${activeStores.map(s => {
-              const sv = getStoreVisual(s.id), isAct = auditStoreFilter === s.id;
-              return `<button class="store-pill ${isAct ? 'active' : ''}" style="${isAct ? `background:${sv.main};` : `color:${sv.main};border-color:${sv.main}40;`}" onclick="auditStoreFilter='${s.id}'; renderGestorAudit();">${escapeHtml(s.name)}</button>`;
-            }).join('')}
+            ${activeStores.map(s => { const sv = getStoreVisual(s.id), isAct = auditStoreFilter === s.id; return `<button class="store-pill ${isAct ? 'active' : ''}" style="${isAct ? `background:${sv.main};` : `color:${sv.main};border-color:${sv.main}45;`}" onclick="auditStoreFilter='${s.id}'; renderGestorAudit();">${escapeHtml(s.name)}</button>`; }).join('')}
           </div>
         </div>
-
         <div class="section-card">
           <div class="section-header">
             <h2>📌 Suas Marcações / Questionamentos (${filteredNotes.length})</h2>
@@ -1171,52 +1198,22 @@
               <button class="filter-pill ${auditStatusFilter === 'todas' ? 'active' : ''}" onclick="auditStatusFilter='todas'; renderGestorAudit();">Todas</button>
             </div>
           </div>
-          ${filteredNotes.length === 0 ? `<p style="font-size:13px;color:var(--muted);">Nenhuma marcação de auditoria neste filtro. Abra qualquer conversa e clique em <strong>🔎 Auditorar</strong> para anotar!</p>` : `
-            <table>
-              <thead><tr><th>Data</th><th>Loja</th><th>Atendente</th><th>Cliente</th><th>Marcação & Observação</th><th>Status</th><th>Ações</th></tr></thead>
-              <tbody>
-                ${filteredNotes.map(a => {
-                  const st = getStore(a.store_id), sv = getStoreVisual(a.store_id), ag = getProfile(a.agent_id), ch = chats.find(c => c.id === a.chat_id);
-                  const cli = ch ? getClient(ch.client_phone) : { name: 'Cliente' };
-                  return `
-                    <tr>
-                      <td>${formatSmartListDateTime(a.created_at)}</td>
-                      <td><span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};">${escapeHtml(st.name)}</span></td>
-                      <td><strong>${ag ? escapeHtml(ag.name) : '—'}</strong></td>
-                      <td>${escapeHtml(cli.name)}</td>
-                      <td style="max-width:300px;"><strong>${escapeHtml(a.tag_label)}</strong><br/><span style="font-size:12.5px;">${escapeHtml(a.note)}</span></td>
-                      <td><span class="pill ${a.resolved ? 'pill-green' : 'pill-amber'}">${a.resolved ? '✓ Conversado' : 'Pendente'}</span></td>
-                      <td style="display:flex;gap:5px;flex-wrap:wrap;">
-                        ${ch ? `<button class="btn-sm" onclick="gestorInspectChat('${ch.id}')">👁️ Abrir Chat</button>` : ''}
-                        <button class="btn-sm" onclick="toggleAuditResolved('${a.id}', ${!a.resolved})">${a.resolved ? 'Reabrir' : '✓ Resolver'}</button>
-                        <button class="btn-sm btn-danger-sm" onclick="deleteAuditNote('${a.id}')">🗑️</button>
-                      </td>
-                    </tr>`;
-                }).join('')}
-              </tbody>
-            </table>`}
-        </div>
-
-        <div class="section-card">
-          <div class="section-header"><h2>📋 Atendimentos Recentes da Loja Selecionada (Clique para Fiscalizar)</h2></div>
-          <table>
-            <thead><tr><th>Data / Hora</th><th>Loja</th><th>Cliente</th><th>Atendente</th><th>Status</th><th>Fiscalizar</th></tr></thead>
-            <tbody>
-              ${chatsByStore.map(c => {
-                const st = getStore(c.store_id), sv = getStoreVisual(c.store_id), cli = getClient(c.client_phone), ag = getProfile(c.agent_id);
-                const cnt = getChatAudits(c.id).length;
-                return `
-                  <tr>
-                    <td>${formatSmartListDateTime(c.last_message_at)}</td>
-                    <td><span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};">${escapeHtml(st.name)}</span></td>
-                    <td><strong>${escapeHtml(cli.name)}</strong></td>
-                    <td>${ag ? escapeHtml(ag.name) : 'Espera'}</td>
-                    <td><span class="pill ${c.status === 'archived' ? 'pill-green' : c.status === 'active' ? 'pill-blue' : 'pill-red'}">${c.status === 'archived' ? 'Finalizado' : c.status === 'active' ? 'Ativo' : 'Espera'}</span></td>
-                    <td><button class="btn-sm" onclick="gestorInspectChat('${c.id}')">👁️ Abrir ${cnt > 0 ? `(${cnt})` : ''}</button></td>
-                  </tr>`;
+          ${filteredNotes.length === 0 ? `<p style="font-size:13px;color:var(--muted);">Nenhuma marcação neste filtro. Abra qualquer conversa e clique em <strong>🔎 Auditorar</strong> para anotar!</p>` : `
+            <table><thead><tr><th>Data</th><th>Loja</th><th>Atendente</th><th>Cliente</th><th>Marcação & Observação</th><th>Status</th><th>Ações</th></tr></thead><tbody>
+              ${filteredNotes.map(a => {
+                const st = getStore(a.store_id), sv = getStoreVisual(a.store_id), ag = getProfile(a.agent_id), ch = chats.find(c => c.id === a.chat_id), cli = ch ? getClient(ch.client_phone) : { name: 'Cliente' };
+                return `<tr><td>${formatSmartListDateTime(a.created_at)}</td><td><span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};">${escapeHtml(st.name)}</span></td><td><strong>${ag ? escapeHtml(ag.name) : '—'}</strong></td><td>${escapeHtml(cli.name)}</td><td style="max-width:300px;"><strong>${escapeHtml(a.tag_label)}</strong><br/><span style="font-size:12.5px;">${escapeHtml(a.note)}</span></td><td><span class="pill ${a.resolved ? 'pill-green' : 'pill-amber'}">${a.resolved ? '✓ Conversado' : 'Pendente'}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;">${ch ? `<button class="btn-sm" onclick="gestorInspectChat('${ch.id}')">👁️ Abrir</button>` : ''}<button class="btn-sm" onclick="toggleAuditResolved('${a.id}', ${!a.resolved})">${a.resolved ? 'Reabrir' : '✓ Resolver'}</button><button class="btn-sm btn-danger-sm" onclick="deleteAuditNote('${a.id}')">🗑️</button></td></tr>`;
               }).join('')}
-            </tbody>
-          </table>
+            </tbody></table>`}
+        </div>
+        <div class="section-card">
+          <div class="section-header"><h2>📋 Atendimentos Recentes da Loja Selecionada</h2></div>
+          <table><thead><tr><th>Data / Hora</th><th>Loja</th><th>Cliente</th><th>Atendente</th><th>Status</th><th>Fiscalizar</th></tr></thead><tbody>
+            ${chatsByStore.map(c => {
+              const st = getStore(c.store_id), sv = getStoreVisual(c.store_id), cli = getClient(c.client_phone), ag = getProfile(c.agent_id), cnt = getChatAudits(c.id).length;
+              return `<tr><td>${formatSmartListDateTime(c.last_message_at)}</td><td><span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};">${escapeHtml(st.name)}</span></td><td><strong>${escapeHtml(cli.name)}</strong></td><td>${ag ? escapeHtml(ag.name) : 'Espera'}</td><td><span class="pill ${c.status === 'archived' ? 'pill-green' : c.status === 'active' ? 'pill-blue' : 'pill-red'}">${c.status === 'archived' ? 'Finalizado' : c.status === 'active' ? 'Ativo' : 'Espera'}</span></td><td><button class="btn-sm" onclick="gestorInspectChat('${c.id}')">👁️ Abrir ${cnt > 0 ? `(${cnt})` : ''}</button></td></tr>`;
+            }).join('')}
+          </tbody></table>
         </div>`;
     }
 
@@ -1365,7 +1362,7 @@
       const waitingQueue = getWaitingChats(), overdueAll = getVisibleOverdueChats();
       document.getElementById('gestorView').innerHTML = `
         <div class="gestor-top-bar">
-          <h2 style="font-size:18px;font-weight:800;">📊 Painel Geral do Gestor</h2>
+          <h2 style="font-size:18px;font-weight:800;">📊 Painel Geral do Gestor — GRUPOMC</h2>
           <button class="btn-sm btn-danger-sm" onclick="openModal('modalResetSystem')">🧹 Zerar Fila / Começar do Zero</button>
         </div>
         <div class="stats-grid">
@@ -1401,9 +1398,24 @@
           }).join('')}</div>
         </div>
         <div class="section-card">
-          <div class="section-header"><h2>📱 Chips WhatsApp & Vinculação Livre</h2><button class="btn-sm btn-primary-sm" onclick="addNewChipSlot()">+ Novo Slot</button></div>
-          <table><thead><tr><th>Chip</th><th>Empresas</th><th>Recepção</th><th>Status</th><th>Ação</th></tr></thead><tbody>
-            ${chips.map(ch => `<tr><td><strong>${escapeHtml(ch.phone)}</strong><br/><small style="color:var(--muted);">${escapeHtml(ch.instance_name)} • ${escapeHtml(ch.role_label)}</small></td><td><div class="chip-stores-checks">${stores.map(s => `<label class="chip-store-chk"><input type="checkbox" ${(ch.store_ids || []).includes(s.id) ? 'checked' : ''} onchange="toggleChipStore('${ch.id}', '${s.id}', this.checked)" /><span>${escapeHtml(s.name)}</span></label>`).join('')}</div></td><td style="max-width:220px;"><div style="font-size:11.5px;color:var(--muted);">"${escapeHtml((ch.welcome_msg || '').slice(0, 55))}..."</div><button class="btn-sm" style="margin-top:4px;font-size:11px;padding:2px 7px;" onclick="openEditChipWelcome('${ch.id}')">✏️ Editar</button></td><td><span class="pill ${ch.status === 'conectado' ? 'pill-green' : ch.status === 'banido' ? 'pill-red' : 'pill-gray'}">${ch.status === 'conectado' ? '🟢 Conectado' : ch.status === 'banido' ? '🔴 Caiu' : '⚪ Offline'}</span></td><td><button class="btn-sm ${ch.in_use ? '' : 'btn-primary-sm'}" onclick="toggleChipInUse('${ch.id}', ${!ch.in_use})">${ch.in_use ? 'Pausar' : 'Ativar'}</button></td></tr>`).join('')}
+          <div class="section-header"><h2>📱 Chips WhatsApp & Troca Rápida com QR Code</h2><button class="btn-sm btn-primary-sm" onclick="addNewChipSlot()">+ Novo Slot</button></div>
+          <table><thead><tr><th>Chip</th><th>Empresas</th><th>Recepção</th><th>Status</th><th>Conectar / Trocar</th></tr></thead><tbody>
+            ${chips.map(ch => `
+              <tr>
+                <td><strong>${escapeHtml(ch.phone)}</strong><br/><small style="color:var(--muted);">${escapeHtml(ch.instance_name)} • ${escapeHtml(ch.role_label)}</small></td>
+                <td><div class="chip-stores-checks">${stores.map(s => `<label class="chip-store-chk"><input type="checkbox" ${(ch.store_ids || []).includes(s.id) ? 'checked' : ''} onchange="toggleChipStore('${ch.id}', '${s.id}', this.checked)" /><span>${escapeHtml(s.name)}</span></label>`).join('')}</div></td>
+                <td style="max-width:210px;"><div style="font-size:11.5px;color:var(--muted);">"${escapeHtml((ch.welcome_msg || '').slice(0, 50))}..."</div><button class="btn-sm" style="margin-top:4px;font-size:11px;padding:2px 7px;" onclick="openEditChipWelcome('${ch.id}')">✏️ Editar</button></td>
+                <td><span class="pill ${ch.status === 'conectado' ? 'pill-green' : ch.status === 'banido' ? 'pill-red' : 'pill-gray'}">${ch.status === 'conectado' ? '🟢 Conectado' : ch.status === 'banido' ? '🔴 Caiu' : '⚪ Desconectado'}</span></td>
+                <td>
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                    ${ch.status === 'conectado'
+                      ? `<button class="btn-sm" onclick="requestChipQr('${ch.id}', true)">🔄 Trocar Número</button>
+                         <button class="btn-sm btn-danger-sm" onclick="disconnectChipCmd('${ch.id}')">🔌 Desconectar</button>`
+                      : `<button class="btn-sm btn-primary-sm" onclick="requestChipQr('${ch.id}', false)">📷 Ler QR Code</button>`}
+                    <button class="btn-sm" onclick="toggleChipInUse('${ch.id}', ${!ch.in_use})">${ch.in_use ? 'Pausar Uso' : 'Colocar em Uso'}</button>
+                  </div>
+                </td>
+              </tr>`).join('')}
           </tbody></table>
         </div>`;
     }
@@ -1877,7 +1889,11 @@
     }
 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); setTimeout(() => focusComposer(true), 20); }
+    function closeModal(id) {
+      if (id === 'modalQrCode') activeQrChipId = null;
+      document.getElementById(id).classList.remove('open');
+      setTimeout(() => focusComposer(true), 20);
+    }
   </script>
 </body>
 </html>
