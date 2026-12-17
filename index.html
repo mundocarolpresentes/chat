@@ -422,6 +422,18 @@
   <div id="chatCtxMenu" class="chat-ctx-menu"></div>
   <div id="liveToast" class="live-toast"></div>
 
+
+<!-- MODAL: AGENDA DE CONTATOS RÁPIDOS -->
+  <div class="modal-backdrop" id="modalAgenda">
+    <div class="modal">
+      <div class="modal-head">
+        <span>📒 Agenda de Contatos Rápidos</span>
+        <button class="modal-close" onclick="closeModal('modalAgenda')">✕</button>
+      </div>
+      <div class="modal-body" id="agendaModalBody"></div>
+    </div>
+  </div>
+  
   <!-- MODAL: QR CODE AO VIVO DO CHIP -->
   <div class="modal-backdrop" id="modalQrCode">
     <div class="modal" style="max-width:420px;">
@@ -1559,6 +1571,7 @@ function deliveryIcon(st) {
           }).join('')}
         </div>
         <div class="rail-divider"></div>
+        <button class="rail-btn" onclick="openAgendaModal()" title="Agenda de Contatos Rápidos">📒</button>
         <button class="rail-btn emerg-rail" onclick="openEmergencyModal()" title="Mensagem de Emergência">🚨</button>`;
     }
 
@@ -3405,6 +3418,154 @@ function deliveryIcon(st) {
         pendingReplyMessage = null;
       }
       renderApp();
+    }
+
+    // ====== AGENDA DE CONTATOS RÁPIDOS ======
+    let agendaContacts = [];
+
+    async function openAgendaModal() {
+      openModal('modalAgenda');
+      document.getElementById('agendaModalBody').innerHTML =
+        `<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px;">⏳ Carregando agenda...</div>`;
+      const { data, error } = await sb.from('agenda_contacts').select('*').order('name');
+      if (error) {
+        document.getElementById('agendaModalBody').innerHTML =
+          `<div style="color:#dc2626;font-size:13px;">Erro ao carregar agenda: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+      agendaContacts = data || [];
+      renderAgendaModal();
+    }
+
+    function renderAgendaModal() {
+      const activeStores = stores.filter(s => s.active);
+      document.getElementById('agendaModalBody').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field"><label>Nome</label><input type="text" id="agendaNewName" placeholder="Ex: Motoboy João" /></div>
+          <div class="field"><label>WhatsApp (com DDD)</label><input type="text" id="agendaNewPhone" placeholder="Ex: (31) 99999-9999" /></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <div class="field" style="flex:1;">
+            <label>Loja padrão ao chamar</label>
+            <select id="agendaNewStore">
+              ${activeStores.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('')}
+            </select>
+          </div>
+          <button class="btn-send" style="height:40px;" onclick="addAgendaContact()">+ Salvar na Agenda</button>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);" />
+        <div class="field">
+          <input type="text" id="agendaSearchInput" placeholder="🔍 Filtrar na agenda..." oninput="renderAgendaList()" />
+        </div>
+        <div id="agendaListWrap" style="display:flex;flex-direction:column;gap:7px;max-height:300px;overflow-y:auto;"></div>`;
+      renderAgendaList();
+    }
+
+    function renderAgendaList() {
+      const wrap = document.getElementById('agendaListWrap');
+      if (!wrap) return;
+      const q = (document.getElementById('agendaSearchInput')?.value || '').toLowerCase();
+      const filtered = agendaContacts.filter(c =>
+        c.name.toLowerCase().includes(q) || c.phone.includes(onlyDigits(q) || q)
+      );
+
+      if (filtered.length === 0) {
+        wrap.innerHTML = `<div style="text-align:center;padding:18px;color:var(--muted);font-size:13px;">Nenhum contato salvo na agenda.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = filtered.map(c => {
+        const st = getStore(c.store_id);
+        const sv = getStoreVisual(c.store_id);
+        return `
+          <div class="qr-item" style="cursor:pointer;" onclick="openChatFromAgenda('${c.id}')">
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <strong style="font-size:13.5px;">${escapeHtml(c.name)}</strong>
+                <span class="store-badge-chip" style="background:${sv.softBg};color:${sv.main};">${escapeHtml(st.name)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(formatPhoneDisplay(c.phone))} • Clique para ir ao chat</div>
+            </div>
+            <button class="btn-sm btn-primary-sm" onclick="event.stopPropagation(); openChatFromAgenda('${c.id}')">💬 Abrir</button>
+            <button class="btn-sm btn-danger-sm" onclick="event.stopPropagation(); deleteAgendaContact('${c.id}')" title="Remover da agenda">🗑️</button>
+          </div>`;
+      }).join('');
+    }
+
+    async function addAgendaContact() {
+      const name = document.getElementById('agendaNewName').value.trim();
+      const phone = normalizeBrPhone(document.getElementById('agendaNewPhone').value.trim());
+      const store_id = document.getElementById('agendaNewStore').value;
+      if (!name) { alert('Digite o nome do contato.'); return; }
+      if (phone.length < 10) { alert('Digite um WhatsApp válido com DDD.'); return; }
+
+      const { data, error } = await sb.from('agenda_contacts').insert({ name, phone, store_id }).select().single();
+      if (error) { alert('Erro ao salvar: ' + error.message); return; }
+      if (data) agendaContacts.push(data);
+      agendaContacts.sort((a, b) => a.name.localeCompare(b.name));
+      renderAgendaModal();
+      showLiveToast(`📒 ${name} salvo na agenda!`);
+    }
+
+    async function deleteAgendaContact(id) {
+      if (!confirm('Remover este contato da agenda?')) return;
+      await sb.from('agenda_contacts').delete().eq('id', id);
+      agendaContacts = agendaContacts.filter(c => c.id !== id);
+      renderAgendaList();
+    }
+
+    async function openChatFromAgenda(itemId) {
+      const item = agendaContacts.find(x => x.id === itemId);
+      if (!item) return;
+
+      const phone = normalizeBrPhone(item.phone);
+      const storeId = item.store_id || (stores.find(s => s.active)?.id) || 'loja1';
+      const last8 = phone.slice(-8);
+
+      let existing = chats.find(c => c.client_phone.endsWith(last8) && c.store_id === storeId && c.status !== 'archived');
+
+      if (!existing) {
+        const chipObj = chips.find(ch => ch.status === 'conectado' && ch.in_use && (ch.store_ids || []).includes(storeId))
+          || chips.find(ch => ch.status === 'conectado' && ch.in_use)
+          || chips.find(ch => ch.status === 'conectado')
+          || chips[0];
+        if (!chipObj) { alert('Nenhum chip cadastrado no sistema.'); return; }
+
+        await sb.from('clients').upsert({ phone, name: item.name, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
+
+        const { data: created, error } = await sb.from('chats').insert({
+          client_phone: phone,
+          store_id: storeId,
+          chip_id: chipObj.id,
+          sector: loggedProfile.sector || 'Vendas',
+          agent_id: loggedProfile.id,
+          status: 'active',
+          ignore_pending: true,
+          last_message_preview: 'Conversa aberta pela Agenda',
+          last_message_at: new Date().toISOString()
+        }).select().single();
+
+        if (error) { alert('Erro ao abrir chat: ' + error.message); return; }
+
+        await sb.from('messages').insert({
+          chat_id: created.id,
+          sender_type: 'system',
+          delivery_status: 'sent',
+          body: `📒 Conversa iniciada via Agenda por ${loggedProfile.name}.`
+        });
+
+        sendLiveBroadcast('sync_needed', {});
+        await loadAllData();
+        existing = chats.find(c => c.id === created.id);
+      }
+
+      closeModal('modalAgenda');
+      currentSection = 'chats';
+      selectedStoreFilter = 'todas';
+      sidebarTab = isWaitingInQueue(existing) ? 'queue' : 'chats';
+      await selectChat(existing.id);
+      renderApp();
+      setTimeout(() => focusComposer(true), 60);
     }
 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
