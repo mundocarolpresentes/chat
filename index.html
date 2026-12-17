@@ -2031,54 +2031,71 @@ function deliveryIcon(st) {
     }
 
     async function createNewContactChat() {
-      const phone = normalizeBrPhone(document.getElementById('newContactPhone').value.trim());
-      const name = document.getElementById('newContactName').value.trim() || formatPhoneDisplay(phone);
-      const chipId = document.getElementById('newContactChip').value;
-      const storeRadio = document.querySelector('input[name="newContactStoreRadio"]:checked');
+      if (actionLocks.has('open_chat')) return;
+      actionLocks.add('open_chat');
+      try {
+        const phone = normalizeBrPhone(document.getElementById('newContactPhone').value.trim());
+        const name = document.getElementById('newContactName').value.trim() || formatPhoneDisplay(phone);
+        const chipId = document.getElementById('newContactChip').value;
+        const storeRadio = document.querySelector('input[name="newContactStoreRadio"]:checked');
 
-      if (phone.length < 10) { alert('Digite um telefone válido com DDD.'); return; }
-      if (!chipId) { alert('Selecione qual Chip vai disparar.'); return; }
-      if (!storeRadio) { alert('Marque qual Empresa / Loja está chamando.'); return; }
+        if (phone.length < 10) { alert('Digite um telefone válido com DDD.'); return; }
+        if (!chipId) { alert('Selecione qual Chip vai disparar.'); return; }
+        if (!storeRadio) { alert('Marque qual Empresa / Loja está chamando.'); return; }
 
-      const storeId = storeRadio.value;
-      const ownerId = loggedProfile.role === 'gestor' ? document.getElementById('newContactAgent').value : loggedProfile.id;
+        const storeId = storeRadio.value;
+        const ownerId = loggedProfile.role === 'gestor' ? document.getElementById('newContactAgent').value : loggedProfile.id;
+        const variants = getBrPhoneVariants(phone);
 
-      await sb.from('clients').upsert({ phone, name, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
-      const last8 = phone.slice(-8);
-      let existing = chats.find(c => c.client_phone.endsWith(last8) && c.store_id === storeId && c.status !== 'archived');
+        await sb.from('clients').upsert({ phone, name, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
 
-      if (!existing) {
-        const { data: created, error } = await sb.from('chats').insert({
-          client_phone: phone,
-          store_id: storeId,
-          chip_id: chipId,
-          sector: loggedProfile.sector || 'Vendas',
-          agent_id: ownerId,
-          status: 'active',
-          ignore_pending: true,
-          last_message_preview: 'Nova conversa iniciada',
-          last_message_at: new Date().toISOString()
-        }).select().single();
+        const { data: dbExisting } = await sb
+          .from('chats')
+          .select('*')
+          .in('client_phone', variants)
+          .eq('store_id', storeId)
+          .neq('status', 'archived')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-        if (error) { alert('Erro: ' + error.message); return; }
-        await sb.from('messages').insert({
-          chat_id: created.id,
-          sender_type: 'system',
-          delivery_status: 'sent',
-          body: `📲 Conversa iniciada por ${loggedProfile.name}.`
-        });
+        let existing = dbExisting;
+
+        if (!existing) {
+          const { data: created, error } = await sb.from('chats').insert({
+            client_phone: phone,
+            store_id: storeId,
+            chip_id: chipId,
+            sector: loggedProfile.sector || 'Vendas',
+            agent_id: ownerId,
+            status: 'active',
+            ignore_pending: true,
+            last_message_preview: 'Nova conversa iniciada',
+            last_message_at: new Date().toISOString()
+          }).select().single();
+
+          if (error) { alert('Erro: ' + error.message); return; }
+          await sb.from('messages').insert({
+            chat_id: created.id,
+            sender_type: 'system',
+            delivery_status: 'sent',
+            body: `📲 Conversa iniciada por ${loggedProfile.name}.`
+          });
+          sendLiveBroadcast('sync_needed', {});
+          existing = created;
+        }
+
         await loadAllData();
-        existing = chats.find(c => c.id === created.id);
-        sendLiveBroadcast('sync_needed', {});
+        closeModal('modalNewContact');
+        currentSection = 'chats';
+        sidebarTab = isWaitingInQueue(existing) ? 'queue' : 'chats';
+        selectedStoreFilter = 'todas';
+        await selectChat(existing.id);
+        renderApp();
+        setTimeout(() => focusComposer(true), 50);
+      } finally {
+        actionLocks.delete('open_chat');
       }
-
-      closeModal('modalNewContact');
-      currentSection = 'chats';
-      sidebarTab = 'chats';
-      selectedStoreFilter = 'todas';
-      await selectChat(existing.id);
-      renderApp();
-      setTimeout(() => focusComposer(true), 50);
     }
 
     function openCloseConfirm(chatId) {
@@ -3241,84 +3258,90 @@ function deliveryIcon(st) {
     }
 
     async function sendMessage(customText = null) {
-      const input = document.getElementById('msgInput');
-      const text = (customText !== null ? customText : (input ? input.value : '')).trim();
-      const attachment = pendingAttachment;
-      const replyTarget = pendingReplyMessage;
-      if (!text && !attachment) { focusComposer(true); return; }
-      const chat = chats.find(c => c.id === selectedChatId);
-      if (!chat) return;
-      const pop = document.getElementById('emojiPopover');
-      if (pop) pop.classList.remove('open');
+      if (actionLocks.has('send_msg')) return;
+      actionLocks.add('send_msg');
+      try {
+        const input = document.getElementById('msgInput');
+        const text = (customText !== null ? customText : (input ? input.value : '')).trim();
+        const attachment = pendingAttachment;
+        const replyTarget = pendingReplyMessage;
+        if (!text && !attachment) { focusComposer(true); return; }
+        const chat = chats.find(c => c.id === selectedChatId);
+        if (!chat) return;
+        const pop = document.getElementById('emojiPopover');
+        if (pop) pop.classList.remove('open');
 
-      let mediaUrl = '', mediaType = '', finalBody = text;
-      if (attachment) {
-        const sendBtn = document.getElementById('btnSendMsg');
-        if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '...'; }
-        const safeName = attachment.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storagePath = `${chat.id}/${Date.now()}_${safeName}`;
-        const { error: upErr } = await sb.storage.from('midias').upload(storagePath, attachment.file);
-        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '➤'; }
-        if (upErr) { alert('Erro ao enviar arquivo: ' + upErr.message); return; }
-        mediaUrl = sb.storage.from('midias').getPublicUrl(storagePath).data.publicUrl;
-        mediaType = attachment.mediaType;
-        if (!finalBody) {
-          finalBody = mediaType === 'document' ? attachment.name
-            : mediaType === 'image' ? '📷 [Imagem]'
-            : mediaType === 'video' ? '🎥 [Vídeo]'
-            : '🎤 [Áudio enviado]';
+        let mediaUrl = '', mediaType = '', finalBody = text;
+        if (attachment) {
+          const sendBtn = document.getElementById('btnSendMsg');
+          if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '...'; }
+          const safeName = attachment.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const storagePath = `${chat.id}/${Date.now()}_${safeName}`;
+          const { error: upErr } = await sb.storage.from('midias').upload(storagePath, attachment.file);
+          if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '➤'; }
+          if (upErr) { alert('Erro ao enviar arquivo: ' + upErr.message); return; }
+          mediaUrl = sb.storage.from('midias').getPublicUrl(storagePath).data.publicUrl;
+          mediaType = attachment.mediaType;
+          if (!finalBody) {
+            finalBody = mediaType === 'document' ? attachment.name
+              : mediaType === 'image' ? '📷 [Imagem]'
+              : mediaType === 'video' ? '🎥 [Vídeo]'
+              : '🎤 [Áudio enviado]';
+          }
+          clearPendingAttachment();
         }
-        clearPendingAttachment();
-      }
 
-      if (customText === null && input) { input.value = ''; autoGrow(input); }
-      if (replyTarget) clearReplyTarget();
-      focusComposer(true);
+        if (customText === null && input) { input.value = ''; autoGrow(input); }
+        if (replyTarget) clearReplyTarget();
+        focusComposer(true);
 
-      const quotePayload = replyTarget ? {
-        reply_to_body: replyTarget.body,
-        reply_to_sender: replyTarget.sender,
-        reply_to_wpp_id: replyTarget.wppId,
-        reply_to_from_me: replyTarget.fromMe
-      } : {};
+        const quotePayload = replyTarget ? {
+          reply_to_body: replyTarget.body,
+          reply_to_sender: replyTarget.sender,
+          reply_to_wpp_id: replyTarget.wppId,
+          reply_to_from_me: replyTarget.fromMe
+        } : {};
 
-      const nowIso = new Date().toISOString();
-      if (loggedProfile.role === 'gestor') {
-        await sb.from('messages').insert({
-          chat_id: chat.id,
-          sender_type: 'agent',
-          sender_name: `Gestor (${loggedProfile.name})`,
-          sender_profile_id: loggedProfile.id,
-          is_gestor_silent: true,
-          body: finalBody,
-          media_url: mediaUrl,
-          media_type: mediaType,
-          delivery_status: 'pending',
-          ...quotePayload
-        });
-      } else {
-        const isHelpMsg = chat.helper_id === loggedProfile.id && chat.agent_id !== loggedProfile.id;
-        await sb.from('chats').update({
-          status: 'active',
-          ignore_pending: false,
-          unread_count: 0,
-          is_out_of_hours_ai: false,
-          last_message_preview: finalBody.slice(0, 120),
-          last_message_at: nowIso
-        }).eq('id', chat.id);
+        const nowIso = new Date().toISOString();
+        if (loggedProfile.role === 'gestor') {
+          await sb.from('messages').insert({
+            chat_id: chat.id,
+            sender_type: 'agent',
+            sender_name: `Gestor (${loggedProfile.name})`,
+            sender_profile_id: loggedProfile.id,
+            is_gestor_silent: true,
+            body: finalBody,
+            media_url: mediaUrl,
+            media_type: mediaType,
+            delivery_status: 'pending',
+            ...quotePayload
+          });
+        } else {
+          const isHelpMsg = chat.helper_id === loggedProfile.id && chat.agent_id !== loggedProfile.id;
+          await sb.from('chats').update({
+            status: 'active',
+            ignore_pending: false,
+            unread_count: 0,
+            is_out_of_hours_ai: false,
+            last_message_preview: finalBody.slice(0, 120),
+            last_message_at: nowIso
+          }).eq('id', chat.id);
 
-        await sb.from('messages').insert({
-          chat_id: chat.id,
-          sender_type: 'agent',
-          sender_name: loggedProfile.name,
-          sender_profile_id: loggedProfile.id,
-          is_help_msg: isHelpMsg,
-          body: finalBody,
-          media_url: mediaUrl,
-          media_type: mediaType,
-          delivery_status: 'pending',
-          ...quotePayload
-        });
+          await sb.from('messages').insert({
+            chat_id: chat.id,
+            sender_type: 'agent',
+            sender_name: loggedProfile.name,
+            sender_profile_id: loggedProfile.id,
+            is_help_msg: isHelpMsg,
+            body: finalBody,
+            media_url: mediaUrl,
+            media_type: mediaType,
+            delivery_status: 'pending',
+            ...quotePayload
+          });
+        }
+      } finally {
+        actionLocks.delete('send_msg');
       }
     }
 
@@ -3492,21 +3515,123 @@ function deliveryIcon(st) {
       }).join('');
     }
 
-    async function addAgendaContact() {
-      const name = document.getElementById('agendaNewName').value.trim();
-      const phone = normalizeBrPhone(document.getElementById('agendaNewPhone').value.trim());
-      const store_id = document.getElementById('agendaNewStore').value;
-      if (!name) { alert('Digite o nome do contato.'); return; }
-      if (phone.length < 10) { alert('Digite um WhatsApp válido com DDD.'); return; }
+    var actionLocks = new Set();
 
-      const { data, error } = await sb.from('agenda_contacts').insert({ name, phone, store_id }).select().single();
-      if (error) { alert('Erro ao salvar: ' + error.message); return; }
-      if (data) agendaContacts.push(data);
-      agendaContacts.sort((a, b) => a.name.localeCompare(b.name));
-      renderAgendaModal();
-      showLiveToast(`📒 ${name} salvo na agenda!`);
+    async function addAgendaContact() {
+      if (actionLocks.has('agenda_add')) return;
+      actionLocks.add('agenda_add');
+      try {
+        const name = document.getElementById('agendaNewName').value.trim();
+        const phone = normalizeBrPhone(document.getElementById('agendaNewPhone').value.trim());
+        const store_id = document.getElementById('agendaNewStore').value;
+        if (!name) { alert('Digite o nome do contato.'); return; }
+        if (phone.length < 10) { alert('Digite um WhatsApp válido com DDD.'); return; }
+
+        const variants = getBrPhoneVariants(phone);
+        const already = agendaContacts.find(c => variants.includes(normalizeBrPhone(c.phone)) && c.store_id === store_id);
+        if (already) {
+          alert(`Este número já está salvo na agenda como "${already.name}" para esta loja.`);
+          return;
+        }
+
+        const { data, error } = await sb.from('agenda_contacts').insert({ name, phone, store_id }).select().single();
+        if (error) { alert('Erro ao salvar: ' + error.message); return; }
+        if (data) agendaContacts.push(data);
+        agendaContacts.sort((a, b) => a.name.localeCompare(b.name));
+        renderAgendaModal();
+        showLiveToast(`📒 ${name} salvo na agenda!`);
+      } finally {
+        actionLocks.delete('agenda_add');
+      }
     }
 
+    async function deleteAgendaContact(id) {
+      if (actionLocks.has('agenda_del_' + id)) return;
+      if (!confirm('Remover este contato da agenda?')) return;
+      actionLocks.add('agenda_del_' + id);
+      try {
+        await sb.from('agenda_contacts').delete().eq('id', id);
+        agendaContacts = agendaContacts.filter(c => c.id !== id);
+        renderAgendaList();
+      } finally {
+        actionLocks.delete('agenda_del_' + id);
+      }
+    }
+
+    async function openChatFromAgenda(itemId) {
+      if (actionLocks.has('open_chat')) return;
+      actionLocks.add('open_chat');
+      try {
+        const item = agendaContacts.find(x => x.id === itemId);
+        if (!item) return;
+
+        const phone = normalizeBrPhone(item.phone);
+        const storeId = item.store_id || (stores.find(s => s.active)?.id) || 'loja1';
+        const variants = getBrPhoneVariants(phone);
+
+        const { data: dbExisting } = await sb
+          .from('chats')
+          .select('*')
+          .in('client_phone', variants)
+          .eq('store_id', storeId)
+          .neq('status', 'archived')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        let targetChat = dbExisting;
+
+        if (dbExisting && loggedProfile.role === 'agent' && dbExisting.status === 'active' && dbExisting.agent_id && dbExisting.agent_id !== loggedProfile.id && dbExisting.helper_id !== loggedProfile.id) {
+          const owner = getProfile(dbExisting.agent_id);
+          showLiveToast(`💬 Este cliente já está com ${owner ? owner.name : 'outro atendente'}!`);
+        }
+
+        if (!targetChat) {
+          const chipObj = chips.find(ch => ch.status === 'conectado' && ch.in_use && (ch.store_ids || []).includes(storeId))
+            || chips.find(ch => ch.status === 'conectado' && ch.in_use)
+            || chips.find(ch => ch.status === 'conectado')
+            || chips[0];
+          if (!chipObj) { alert('Nenhum chip cadastrado no sistema.'); return; }
+
+          await sb.from('clients').upsert({ phone, name: item.name, updated_at: new Date().toISOString() }, { onConflict: 'phone' });
+
+          const { data: created, error } = await sb.from('chats').insert({
+            client_phone: phone,
+            store_id: storeId,
+            chip_id: chipObj.id,
+            sector: loggedProfile.sector || 'Vendas',
+            agent_id: loggedProfile.id,
+            status: 'active',
+            ignore_pending: true,
+            last_message_preview: 'Conversa aberta pela Agenda',
+            last_message_at: new Date().toISOString()
+          }).select().single();
+
+          if (error) { alert('Erro ao abrir chat: ' + error.message); return; }
+
+          await sb.from('messages').insert({
+            chat_id: created.id,
+            sender_type: 'system',
+            delivery_status: 'sent',
+            body: `📒 Conversa iniciada via Agenda por ${loggedProfile.name}.`
+          });
+
+          sendLiveBroadcast('sync_needed', {});
+          targetChat = created;
+        }
+
+        closeModal('modalAgenda');
+        await loadAllData();
+        currentSection = 'chats';
+        selectedStoreFilter = 'todas';
+        sidebarTab = isWaitingInQueue(targetChat) ? 'queue' : 'chats';
+        await selectChat(targetChat.id);
+        renderApp();
+        setTimeout(() => focusComposer(true), 60);
+      } finally {
+        actionLocks.delete('open_chat');
+      }
+    }
     async function deleteAgendaContact(id) {
       if (!confirm('Remover este contato da agenda?')) return;
       await sb.from('agenda_contacts').delete().eq('id', id);
