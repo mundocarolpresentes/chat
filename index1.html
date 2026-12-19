@@ -950,6 +950,15 @@
     function getChatAudits(chatId) { return auditNotes.filter(a => a.chat_id === chatId); }
     function isOverdue(chat) { return getWaitingSeconds(chat) >= (systemSettings.queue_alert_minutes || 5) * 60; }
     function isWaitingInQueue(chat) { return chat && (chat.status === 'waiting' || chat.status === 'waiting_help'); }
+    function getWaitingChats() {
+      return chats
+        .filter(c => {
+          if (!isWaitingInQueue(c)) return false;
+          if (loggedProfile && loggedProfile.role === 'agent' && c.status === 'waiting_help' && c.agent_id === loggedProfile.id) return false;
+          return true;
+        })
+        .sort((a, b) => new Date(a.waiting_since) - new Date(b.waiting_since));
+    }
 
     function isChatHandledByMe(chat, userId) {
       if (!chat || chat.status !== 'active') return false;
