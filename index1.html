@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>GRUPOMC — Central de Atendimento</title>
+  <link id="dynamicFavicon" rel="icon" type="image/png" href="" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -514,7 +515,16 @@
 
   <div id="chatCtxMenu" class="chat-ctx-menu"></div>
   <div id="liveToast" class="live-toast"></div>
-
+<!-- MODAL: HORÁRIOS OFFLINE DA SEMANA -->
+  <div class="modal-backdrop" id="modalWeeklyOffline">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-head">
+        <span id="weeklyOfflineTitle">📅 Horários Offline da Semana</span>
+        <button class="modal-close" onclick="closeModal('modalWeeklyOffline')">✕</button>
+      </div>
+      <div class="modal-body" id="weeklyOfflineBody"></div>
+    </div>
+  </div>
   <!-- MODAL: EQUIPE NO MOBILE -->
   <div class="modal-backdrop" id="modalTeamStatus">
     <div class="modal" style="max-width:420px;">
@@ -693,7 +703,137 @@
 
     let audioCtx = null;
     const baseTitle = 'GRUPOMC — Central de Atendimento';
-    let titleFlashTimer = null;
+    let tabBlinkTimer = null;
+    let tabBlinkPhase = false;
+    let hasUnreadHiddenPing = false;
+    let lastFaviconKey = '';
+    const faviconCache = {};
+
+    function buildFaviconDataUrl(mode = 'normal', badgeCount = 0) {
+      const label = badgeCount > 99 ? '99+' : (badgeCount > 0 ? String(badgeCount) : '!');
+      const key = `${mode}_${mode === 'normal' ? 'base' : label}`;
+      if (faviconCache[key]) return faviconCache[key];
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+
+      const r = 14;
+      ctx.beginPath();
+      ctx.roundRect(2, 2, 60, 60, r);
+
+      if (mode === 'alertA') {
+        ctx.fillStyle = '#dc2626';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${label.length >= 3 ? '24px' : '34px'} Inter, Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 32, 34);
+      } else if (mode === 'alertB') {
+        ctx.fillStyle = '#facc15';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `900 ${label.length >= 3 ? '24px' : '34px'} Inter, Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 32, 34);
+      } else {
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#25d366';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 28px Inter, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('MC', 32, 34);
+
+        ctx.beginPath();
+        ctx.arc(52, 12, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#25d366';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+      }
+
+      const url = canvas.toDataURL('image/png');
+      faviconCache[key] = url;
+      return url;
+    }
+
+    function setFavicon(mode = 'normal', badgeCount = 0) {
+      const link = document.getElementById('dynamicFavicon');
+      if (!link) return;
+      const label = badgeCount > 99 ? '99+' : (badgeCount > 0 ? String(badgeCount) : '!');
+      const key = `${mode}_${mode === 'normal' ? 'base' : label}`;
+      if (key === lastFaviconKey) return;
+      lastFaviconKey = key;
+      link.href = buildFaviconDataUrl(mode, badgeCount);
+    }
+
+    function updateTabAlertEffects() {
+      if (!loggedProfile) {
+        if (tabBlinkTimer) { clearInterval(tabBlinkTimer); tabBlinkTimer = null; }
+        setFavicon('normal', 0);
+        document.title = baseTitle;
+        return;
+      }
+
+      const waitingList = getWaitingChats();
+      const overdueList = getVisibleOverdueChats();
+      const unreadActiveList = chats.filter(c =>
+        c.status === 'active' &&
+        c.unread_count > 0 &&
+        (loggedProfile.role === 'gestor' || isChatHandledByMe(c, loggedProfile.id))
+      );
+
+      const uniqueIds = new Set([
+        ...waitingList.map(c => c.id),
+        ...overdueList.map(c => c.id),
+        ...unreadActiveList.map(c => c.id)
+      ]);
+      const totalAlerts = uniqueIds.size;
+
+      if (totalAlerts > 0 || hasUnreadHiddenPing) {
+        const badgeNum = totalAlerts > 0 ? totalAlerts : 1;
+        const renderBlinkFrame = () => {
+          tabBlinkPhase = !tabBlinkPhase;
+          if (tabBlinkPhase) {
+            setFavicon('alertA', badgeNum);
+            document.title = waitingList.length > 0
+              ? `🔴 (${badgeNum}) CLIENTE NA ESPERA!`
+              : `🔴 (${badgeNum}) NOVA MENSAGEM!`;
+          } else {
+            setFavicon('alertB', badgeNum);
+            document.title = `🟡 ⚠️ ATENÇÃO NO CHAT — GRUPOMC`;
+          }
+        };
+        if (!tabBlinkTimer) {
+          renderBlinkFrame();
+          tabBlinkTimer = setInterval(renderBlinkFrame, 750);
+        }
+      } else {
+        if (tabBlinkTimer) { clearInterval(tabBlinkTimer); tabBlinkTimer = null; }
+        tabBlinkPhase = false;
+        setFavicon('normal', 0);
+        if (document.title !== baseTitle) document.title = baseTitle;
+      }
+    }
+
+    setFavicon('normal', 0);
 
     function unlockAudioAndNotifications() {
       try {
@@ -714,10 +854,9 @@
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && titleFlashTimer) {
-        clearInterval(titleFlashTimer);
-        titleFlashTimer = null;
-        document.title = baseTitle;
+      if (!document.hidden) {
+        hasUnreadHiddenPing = false;
+        updateTabAlertEffects();
       }
     });
 
@@ -727,28 +866,22 @@
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           if (audioCtx.state === 'suspended') audioCtx.resume();
           const now = audioCtx.currentTime;
-          [660, 880].forEach((freq, i) => {
+          [784, 1046.5, 1318.5].forEach((freq, i) => {
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now + i * 0.12);
-            gain.gain.setValueAtTime(0.14, now + i * 0.12);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.22);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            gain.gain.setValueAtTime(0.22, now + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.28);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
-            osc.start(now + i * 0.12);
-            osc.stop(now + i * 0.12 + 0.22);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 0.28);
           });
         } catch {}
       }
       if (document.hidden) {
-        if (!titleFlashTimer) {
-          let toggle = false;
-          titleFlashTimer = setInterval(() => {
-            document.title = toggle ? `🔔 Nova mensagem! — ${senderName}` : baseTitle;
-            toggle = !toggle;
-          }, 900);
-        }
+        hasUnreadHiddenPing = true;
         if ('Notification' in window && Notification.permission === 'granted') {
           try {
             const n = new Notification(`💬 ${senderName}`, {
@@ -758,6 +891,7 @@
           } catch {}
         }
       }
+      updateTabAlertEffects();
     }
 
     function playAlertBeep() {
@@ -765,16 +899,20 @@
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.35);
+        const now = audioCtx.currentTime;
+        [0, 0.22].forEach((offset) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(987.77, now + offset);
+          osc.frequency.setValueAtTime(1318.51, now + offset + 0.08);
+          gain.gain.setValueAtTime(0.20, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.19);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.19);
+        });
       } catch {}
     }
 
@@ -1142,16 +1280,17 @@
       renderApp();
     }
 
-    async function logout() {
+   async function logout() {
       await sb.auth.signOut();
       loggedProfile = null;
       selectedChatId = null;
       selectedMessages = [];
       pendingReplyMessage = null;
+      hasUnreadHiddenPing = false;
+      updateTabAlertEffects();
       updateMobileLayoutState();
       document.getElementById('loginScreen').style.display = 'flex';
     }
-
     async function loadAllData() {
       const mySeq = ++loadAllSeq;
       const todayStart = new Date();
@@ -1792,13 +1931,14 @@
       btnQ.textContent = `🔔 Espera (${waiting.length})`;
 
       const overdueCount = getVisibleOverdueChats().length;
-      if (overdueCount > 0) {
+     if (overdueCount > 0) {
         btnO.style.display = 'inline-flex';
         btnO.className = 'btn-hdr overdue-pill';
         btnO.textContent = `⏳ ${overdueCount} atrasada${overdueCount > 1 ? 's' : ''}`;
       } else {
         btnO.style.display = 'none';
       }
+      updateTabAlertEffects();
     }
 
     function toggleMuteSound() {
@@ -2087,6 +2227,125 @@
       }
     }
 
+
+    // ====== HORÁRIOS OFFLINE DA SEMANA ======
+    const weekDaysList = [
+      { key: '0', label: 'Domingo' },
+      { key: '1', label: 'Segunda-feira' },
+      { key: '2', label: 'Terça-feira' },
+      { key: '3', label: 'Quarta-feira' },
+      { key: '4', label: 'Quinta-feira' },
+      { key: '5', label: 'Sexta-feira' },
+      { key: '6', label: 'Sábado' }
+    ];
+
+    function getTodayAutoOfflineLabel(prof) {
+      if (!prof) return '18:00';
+      const dayKey = String(new Date().getDay());
+      const sched = prof.auto_offline_schedule || {};
+      if (Object.prototype.hasOwnProperty.call(sched, dayKey)) {
+        return sched[dayKey] ? `Hoje ${sched[dayKey]}` : 'Hoje Desativado';
+      }
+      return prof.auto_offline_time ? `Hoje ${prof.auto_offline_time}` : 'Hoje Desativado';
+    }
+
+    function openWeeklyOfflineModal(profileId) {
+      const prof = getProfile(profileId) || loggedProfile;
+      if (!prof) return;
+      const sched = prof.auto_offline_schedule || {};
+      const hasCustom = Object.keys(sched).length > 0;
+      const todayKey = String(new Date().getDay());
+
+      document.getElementById('weeklyOfflineTitle').textContent = `📅 Offline Auto — ${prof.name}`;
+      document.getElementById('weeklyOfflineBody').innerHTML = `
+        <p style="font-size:12.5px;color:var(--muted);line-height:1.45;">
+          Defina o horário em que <strong>${escapeHtml(prof.name)}</strong> passa para <strong>Offline</strong> automaticamente em cada dia da semana.
+          ${!hasCustom ? '<br><span style="color:#d97706;font-weight:600;">⚠️ Usando horário padrão antigo até você clicar em Salvar abaixo.</span>' : ''}
+        </p>
+        <button class="btn-sm" style="align-self:flex-start;" onclick="applyDefaultStoreOfflineWeek()">⚡ Preencher Padrão Loja (Ter–Sex 18:30 • Seg/Sáb 14:30)</button>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${weekDaysList.map(d => {
+            const val = Object.prototype.hasOwnProperty.call(sched, d.key)
+              ? (sched[d.key] || '')
+              : (d.key === '0' ? '' : (prof.auto_offline_time || '18:00'));
+            const enabled = Boolean(val);
+            const isToday = d.key === todayKey;
+            return `
+              <div class="qr-item" style="padding:8px 12px;${isToday ? 'border-color:var(--accent);background:var(--bg-active);' : ''}">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <input type="checkbox" id="wkChk_${d.key}" ${enabled ? 'checked' : ''} onchange="toggleWeeklyDayActive('${d.key}', this.checked)" style="width:17px;height:17px;accent-color:var(--accent);" />
+                  <label for="wkChk_${d.key}" style="font-size:13px;font-weight:700;cursor:pointer;">
+                    ${d.label} ${isToday ? '<span class="pill pill-blue" style="margin-left:4px;">HOJE</span>' : ''}
+                  </label>
+                </div>
+                <input type="time" id="wkTime_${d.key}" value="${escapeHtml(val || '18:00')}" ${enabled ? '' : 'disabled'} style="width:125px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg-panel);color:var(--text);opacity:${enabled ? '1' : '0.45'};" />
+              </div>`;
+          }).join('')}
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button class="btn-sm" onclick="closeModal('modalWeeklyOffline')">Cancelar</button>
+          <button class="btn-send" onclick="saveWeeklyOfflineSchedule('${prof.id}')">💾 Salvar Semana</button>
+        </div>`;
+      openModal('modalWeeklyOffline');
+    }
+
+    function toggleWeeklyDayActive(dayKey, checked) {
+      const inp = document.getElementById(`wkTime_${dayKey}`);
+      if (!inp) return;
+      inp.disabled = !checked;
+      inp.style.opacity = checked ? '1' : '0.45';
+      if (checked && !inp.value) inp.value = (dayKey === '1' || dayKey === '6') ? '14:30' : '18:30';
+    }
+
+    function applyDefaultStoreOfflineWeek() {
+      const defaults = { '0': '', '1': '14:30', '2': '18:30', '3': '18:30', '4': '18:30', '5': '18:30', '6': '14:30' };
+      weekDaysList.forEach(d => {
+        const val = defaults[d.key];
+        const chk = document.getElementById(`wkChk_${d.key}`);
+        const inp = document.getElementById(`wkTime_${d.key}`);
+        if (chk) chk.checked = Boolean(val);
+        if (inp) {
+          inp.value = val || '18:30';
+          inp.disabled = !val;
+          inp.style.opacity = val ? '1' : '0.45';
+        }
+      });
+    }
+
+    async function saveWeeklyOfflineSchedule(profileId) {
+      const newSched = {};
+      weekDaysList.forEach(d => {
+        const chk = document.getElementById(`wkChk_${d.key}`);
+        const inp = document.getElementById(`wkTime_${d.key}`);
+        newSched[d.key] = (chk && chk.checked && inp && inp.value) ? inp.value : '';
+      });
+      const todayKey = String(new Date().getDay());
+      const fallbackToday = newSched[todayKey] || newSched['2'] || '18:30';
+
+      const { error } = await sb.from('profiles').update({
+        auto_offline_schedule: newSched,
+        auto_offline_time: fallbackToday
+      }).eq('id', profileId);
+
+      if (error) { alert('Erro ao salvar horários: ' + error.message); return; }
+
+      const p = profiles.find(x => x.id === profileId);
+      if (p) { p.auto_offline_schedule = newSched; p.auto_offline_time = fallbackToday; }
+      if (loggedProfile && loggedProfile.id === profileId) {
+        loggedProfile.auto_offline_schedule = newSched;
+        loggedProfile.auto_offline_time = fallbackToday;
+      }
+
+      closeModal('modalWeeklyOffline');
+      if (document.getElementById('modalAgentStatus').classList.contains('open')) {
+        openAgentStatusModal();
+      }
+      sendLiveBroadcast('sync_needed', {});
+      refreshVisibleViewsOnly(true);
+      showLiveToast('📅 Horários offline da semana salvos!');
+    }
+
+    
     // ====== STATUS + EXTENSÃO DE HORÁRIO ======
     function openAgentStatusModal() {
       const st = loggedProfile.status;
@@ -2128,6 +2387,7 @@
             <button class="btn-sm btn-primary-sm" onclick="extendMyShiftToTime()">Definir horário</button>
           </div>
         </div>
+        <button class="btn-sm" style="justify-content:center;padding:9px;" onclick="openWeeklyOfflineModal('${loggedProfile.id}')">📅 Meus Horários Offline da Semana (${escapeHtml(getTodayAutoOfflineLabel(loggedProfile))})</button>
         <button class="btn-send" onclick="closeModal('modalAgentStatus')">Concluir</button>`;
       openModal('modalAgentStatus');
     }
@@ -2612,8 +2872,11 @@
                         </button>
                       </td>
                       <td>${a.status === 'lunch' ? escapeHtml(a.return_time || '13:30') : '—'}</td>
-                      <td>
-                        <input type="time" value="${a.auto_offline_time || '18:00'}" onchange="gestorUpdateProfile('${a.id}', { auto_offline_time: this.value })" style="padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:var(--bg-sub);color:var(--text);" />
+                     <td>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                          <span style="font-size:12px;font-weight:700;">${escapeHtml(getTodayAutoOfflineLabel(a))}</span>
+                          <button class="btn-sm" style="padding:3px 8px;font-size:11px;" onclick="openWeeklyOfflineModal('${a.id}')">📅 Semana</button>
+                        </div>
                       </td>
                       <td>${chats.filter(c => c.status === 'active' && (c.helper_id ? c.helper_id === a.id : c.agent_id === a.id)).length}</td>
                       <td>
@@ -3167,6 +3430,9 @@
         chat.unread_count = 0;
         sb.from('chats').update({ unread_count: 0 }).eq('id', id);
       }
+      updateTopAlertsUI();
+      renderFilterPills();
+      renderChatList();
       renderFilterPills();
       renderChatList();
       const box = document.getElementById('messagesBox');
