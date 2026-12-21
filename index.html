@@ -242,7 +242,8 @@
     .chat-item.is-pinned { background: rgba(30, 64, 175, 0.04); }
 
     .avatar-wrap { position: relative; flex-shrink: 0; }
-    .avatar { width: 42px; height: 42px; border-radius: 99px; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; color: #fff; }
+    .avatar { width: 42px; height: 42px; border-radius: 99px; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; color: #fff; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .avatar-wpp-dot { position: absolute; right: -1px; bottom: -1px; width: 15px; height: 15px; border-radius: 99px; background: var(--wpp); border: 2px solid var(--bg-panel); display: flex; align-items: center; justify-content: center; font-size: 8px; color: #fff; font-weight: 900; }
 
     .chat-meta-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -875,6 +876,16 @@
       let h = 0;
       for (let i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h);
       return avatarColors[Math.abs(h) % avatarColors.length];
+    }
+
+    function renderAvatarHtml(cli, size = 42, fontSize = 14) {
+      const bg = getAvatarColor(cli.name);
+      const initials = escapeHtml(getInitials(cli.name));
+      const styleSize = `width:${size}px;height:${size}px;font-size:${fontSize}px;background:${bg};`;
+      if (cli.avatar_url) {
+        return `<div class="avatar" style="${styleSize}"><img src="${escapeHtml(cli.avatar_url)}" alt="" loading="lazy" data-initials="${initials}" onerror="this.parentElement.textContent=this.dataset.initials" /></div>`;
+      }
+      return `<div class="avatar" style="${styleSize}">${initials}</div>`;
     }
     function onlyDigits(s = '') { return String(s).replace(/\D/g, ''); }
     function normalizeBrPhone(raw) {
@@ -1623,7 +1634,16 @@
           if (payload.new) { systemSettings = payload.new; checkSystemHealthUI(); }
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, (payload) => {
-          if (payload.new) clientsMap[payload.new.phone] = payload.new;
+          if (payload.new) {
+            clientsMap[payload.new.phone] = payload.new;
+            if (selectedChatId) {
+              const ch = chats.find(c => c.id === selectedChatId);
+              if (ch && ch.client_phone === payload.new.phone) {
+                const el = document.getElementById('chatHeaderAvatar');
+                if (el) el.innerHTML = `${renderAvatarHtml(payload.new, 38, 13)}<div class="avatar-wpp-dot">✓</div>`;
+              }
+            }
+          }
           renderChatList();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'agenda_contacts' }, async () => {
@@ -2587,6 +2607,10 @@
     }
 
     function openChatConflictModal(existingChat, sourceModalId = '') {
+      if (sourceModalId) {
+        if (sourceModalId === 'modalAgenda') agendaPickerContactId = null;
+        document.getElementById(sourceModalId)?.classList.remove('open');
+      }
       const cli = getClient(existingChat.client_phone);
       const st = getStore(existingChat.store_id), sv = getStoreVisual(existingChat.store_id);
       const owner = getProfile(existingChat.helper_id || existingChat.agent_id);
@@ -3582,7 +3606,8 @@
             style="border-left-color:${isHelping || c.status === 'waiting_help' ? '#7c3aed' : sv.stripe};"
             onclick="selectChat('${c.id}')">
             <div class="avatar-wrap">
-              <div class="avatar" style="background:${getAvatarColor(cli.name)};">${escapeHtml(getInitials(cli.name))}</div>
+              <div class="avatar-wrap">
+              ${renderAvatarHtml(cli, 42, 14)}
               <div class="avatar-wpp-dot">✓</div>
             </div>
             <div class="chat-meta-col">
@@ -3679,8 +3704,8 @@
         <div class="chat-header">
           <div class="chat-header-left">
             <button class="btn-back-mobile" onclick="closeActiveChatView()" title="Voltar para lista">←</button>
-            <div class="avatar-wrap">
-              <div class="avatar" style="background:${getAvatarColor(cli.name)};width:38px;height:38px;font-size:13px;">${escapeHtml(getInitials(cli.name))}</div>
+            <div class="avatar-wrap" id="chatHeaderAvatar">
+              ${renderAvatarHtml(cli, 38, 13)}
               <div class="avatar-wpp-dot">✓</div>
             </div>
             <div class="client-info">
