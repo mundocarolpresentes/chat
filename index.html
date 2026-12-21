@@ -3606,8 +3606,7 @@
             style="border-left-color:${isHelping || c.status === 'waiting_help' ? '#7c3aed' : sv.stripe};"
             onclick="selectChat('${c.id}')">
             <div class="avatar-wrap">
-              <div class="avatar-wrap">
-              ${renderAvatarHtml(cli, 42, 14)}
+                           ${renderAvatarHtml(cli, 42, 14)}
               <div class="avatar-wpp-dot">✓</div>
             </div>
             <div class="chat-meta-col">
@@ -3765,6 +3764,7 @@
               <button class="btn-tool btn-tool-top" onclick="toggleEmojiPicker()" title="Emoji">😊</button>
               <button id="btnMic" class="btn-tool btn-tool-top ${isRecordingAudio ? 'btn-mic-rec' : ''}" onclick="toggleAudioRecord()" title="Gravar Áudio">${isRecordingAudio ? '⏹️' : '🎙️'}</button>
               <button id="btnSendMsg" class="btn-send" onclick="sendMessage()">➤</button>
+              <div class="mobile-composer-break"></div>
             </div>
           </div>
         `}`;
