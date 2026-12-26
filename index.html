@@ -1026,7 +1026,7 @@
       if (!networkOk) problems.push('SEM INTERNET NO SEU DISPOSITIVO! Reconectando...');
       if (systemSettings?.updated_at) {
         const diffSec = Math.floor((Date.now() - new Date(systemSettings.updated_at).getTime()) / 1000);
-        if (diffSec > 60) {
+        if (diffSec > 120) {
           const mins = Math.floor(diffSec / 60);
           problems.push(`CARTEIRO OFFLINE NO PC (sem sinal há ${mins > 0 ? mins + ' min' : diffSec + 's'})! Verifique o Iniciar_Carteiro.bat!`);
         }
@@ -1510,8 +1510,18 @@
     async function silentRefreshAll(isManual = false) {
       if (!loggedProfile || isRefreshing) return;
       isRefreshing = true;
+      let timerId = null;
+      const runWithTimeout = (promise, ms) => Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timerId = setTimeout(() => reject(new Error('Refresh timeout')), ms);
+        })
+      ]).finally(() => {
+        if (timerId) { clearTimeout(timerId); timerId = null; }
+      });
+
       try {
-        await loadAllData();
+        await runWithTimeout(loadAllData(), 15000);
         if (selectedChatId) {
           const cur = chats.find(c => c.id === selectedChatId);
           if (!cur || !canCurrentUserViewChat(cur)) {
@@ -1521,7 +1531,7 @@
             updateMobileLayoutState();
             if (currentSection === 'chats') renderActiveChat();
           } else {
-            await syncSelectedMessagesSilently(selectedChatId);
+            await runWithTimeout(syncSelectedMessagesSilently(selectedChatId), 10000);
           }
         }
         const activeEl = document.activeElement;
@@ -1534,6 +1544,8 @@
           updateExtensionCountdownUI();
           renderLeftRail();
         }
+      } catch (err) {
+        console.warn('⚠️ Refresh automático atrasou:', err?.message || err);
       } finally {
         isRefreshing = false;
       }
