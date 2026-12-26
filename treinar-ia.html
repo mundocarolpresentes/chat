@@ -3,46 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>GRUPOMC — Treinar & Gerir IA</title>
+  <title>GRUPOMC — Central de Treinamento da IA</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root, [data-theme="light"] {
-      --bg-app: #f1f5f9;
+      --bg-app: #f8fafc;
       --bg-panel: #ffffff;
-      --bg-sub: #f8fafc;
-      --bg-header: #172554;
-      --bg-hover: #f1f5f9;
+      --bg-sub: #f1f5f9;
+      --bg-hover: #f8fafc;
       --bg-active: #eff6ff;
       --border: #e2e8f0;
+      --border-strong: #cbd5e1;
       --text: #0f172a;
+      --text-soft: #334155;
       --muted: #64748b;
-      --accent: #1d4ed8;
-      --accent-hover: #1e3a8a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
       --success: #16a34a;
+      --success-bg: #f0fdf4;
       --warn: #d97706;
+      --warn-bg: #fffbeb;
       --danger: #dc2626;
-      --shadow: 0 2px 8px rgba(15,23,42,0.06);
-      --shadow-lg: 0 14px 36px rgba(15,23,42,0.16);
+      --danger-bg: #fef2f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.18);
     }
     [data-theme="dark"] {
       --bg-app: #0b0f17;
-      --bg-panel: #141923;
-      --bg-sub: #1b2230;
-      --bg-header: #0f1f4b;
-      --bg-hover: #1e2736;
-      --bg-active: #192844;
-      --border: #253042;
-      --text: #e9edef;
+      --bg-panel: #131924;
+      --bg-sub: #1b2333;
+      --bg-hover: #1e2738;
+      --bg-active: #172542;
+      --border: #263246;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
       --muted: #8b9bb0;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
       --success: #22c55e;
+      --success-bg: rgba(34, 197, 94, 0.1);
       --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.1);
       --danger: #ef4444;
-      --shadow: 0 2px 8px rgba(0,0,0,0.35);
-      --shadow-lg: 0 14px 36px rgba(0,0,0,0.5);
+      --danger-bg: rgba(239, 68, 68, 0.1);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 45px rgba(0, 0, 0, 0.55);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -50,254 +60,400 @@
     button, input, select, textarea { font-family: inherit; }
     button { cursor: pointer; transition: 0.15s ease; -webkit-tap-highlight-color: transparent; }
 
-    /* LOGIN */
-    .login-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #0b1120 0%, #1e3a8a 100%); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
-    .login-card { background: #fff; color: #0f172a; width: 100%; max-width: 390px; border-radius: 18px; padding: 28px; box-shadow: 0 25px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 14px; }
-    .login-logo { width: 50px; height: 50px; border-radius: 14px; background: #1e3a8a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto; }
-    .login-card h1 { font-size: 19px; font-weight: 800; text-align: center; }
-    .login-card p.sub { font-size: 12.5px; color: #64748b; text-align: center; margin-top: -8px; }
-    .login-error { color: #b91c1c; font-size: 12.5px; background: #fef2f2; border: 1px solid #fecaca; padding: 9px 12px; border-radius: 8px; display: none; }
-    .btn-login { background: #1e3a8a; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; }
-
-    .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
-    .login-card .field label { color: #374151; }
-    .field input, .field select, .field textarea { padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13.5px; outline: none; width: 100%; background: var(--bg-panel); color: var(--text); }
-    .login-card .field input { background: #fff; color: #0f172a; border-color: #cbd5e1; }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
-
-    /* HEADER */
-    header { background: linear-gradient(90deg, var(--bg-header), #1e3a8a); color: #fff; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 10px rgba(0,0,0,0.16); }
-    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; }
-    .hdr-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .btn-hdr { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25); padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
-    .btn-hdr:hover { background: rgba(255,255,255,0.26); }
-
-    /* CONTAINER PRINCIPAL */
-    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 18px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
-
-    /* ABAS DAS LOJAS */
-    .store-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .store-tab { padding: 10px 15px; border-radius: 12px; border: 2px solid var(--border); background: var(--bg-panel); color: var(--text); font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; box-shadow: var(--shadow); }
-    .store-tab:hover { transform: translateY(-1px); }
-    .store-tab.active { color: #fff; border-color: transparent; }
-    .store-tab .cnt { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: rgba(148,163,184,0.2); }
-    .store-tab.active .cnt { background: rgba(255,255,255,0.25); color: #fff; }
-
-    /* SUB-ABAS DENTRO DA LOJA */
-    .sub-tabs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .sub-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-    .sub-tab { padding: 8px 13px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--bg-panel); color: var(--muted); font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
-    .sub-tab.active { border-color: var(--accent); background: var(--bg-active); color: var(--accent); }
-
-    /* CARDS & BOTÕES */
-    .card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; }
-    .card-title { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .info-tip { background: var(--bg-active); border: 1px solid rgba(37,99,235,0.25); border-radius: 10px; padding: 10px 13px; font-size: 12.5px; line-height: 1.5; color: var(--text); }
-
-    .btn { padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-sub); color: var(--text); font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-    .btn:hover { background: var(--bg-hover); }
-    .btn-primary { background: var(--accent); color: #fff; border: none; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-success { background: var(--success); color: #fff; border: none; }
-    .btn-danger { background: rgba(220,38,38,0.1); color: var(--danger); border-color: rgba(220,38,38,0.35); }
-    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
-
-    /* MODOS DE ENSINAMENTO */
-    .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
-    .mode-card { padding: 11px 12px; border-radius: 11px; border: 1.5px solid var(--border); background: var(--bg-sub); text-align: left; display: flex; flex-direction: column; gap: 4px; color: var(--text); }
-    .mode-card:hover { border-color: var(--accent); }
-    .mode-card.active { border-color: var(--accent); background: var(--bg-active); box-shadow: inset 0 0 0 1px var(--accent); }
-    .mode-card strong { font-size: 13px; }
-    .mode-card span { font-size: 11px; color: var(--muted); line-height: 1.35; }
-
-    /* GRAVADOR DE ÁUDIO */
-    .voice-box { border: 1.5px dashed var(--accent); background: var(--bg-active); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .voice-box.recording { border-style: solid; border-color: var(--danger); background: rgba(220,38,38,0.08); }
-    .rec-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--danger); display: inline-block; animation: pulse 1s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-    .voice-raw-box { background: var(--bg-sub); border-left: 3px solid var(--accent); padding: 8px 11px; border-radius: 8px; font-size: 12px; color: var(--muted); }
-
-    /* LISTA DE REGRAS */
-    .filters-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .filters-row input { flex: 1; min-width: 180px; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--bg-sub); color: var(--text); font-size: 13px; outline: none; }
-    .rule-card { border: 1.5px solid var(--border); border-left-width: 5px; border-radius: 12px; padding: 13px 14px; background: var(--bg-sub); display: flex; flex-direction: column; gap: 8px; }
-    .rule-card.is-paused { opacity: 0.6; }
-    .rule-card.is-newest { border-color: var(--success); background: rgba(22,163,74,0.05); }
-    .rule-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
-    .rule-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
-    .pill-green { background: #16a34a; color: #fff; }
-    .pill-blue { background: #2563eb; color: #fff; }
-    .pill-amber { background: #f59e0b; color: #111827; }
-    .pill-red { background: #dc2626; color: #fff; }
-    .pill-gray { background: var(--bg-panel); color: var(--muted); border: 1px solid var(--border); }
-
-    .diff-wrong { background: rgba(220,38,38,0.08); border-left: 3px solid var(--danger); padding: 6px 10px; border-radius: 6px; font-size: 12.5px; color: var(--danger); text-decoration: line-through; }
-    .diff-right { background: rgba(22,163,74,0.08); border-left: 3px solid var(--success); padding: 7px 10px; border-radius: 6px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
-    .rule-text-plain { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; }
-    .rule-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
-
-    /* MODAL */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; z-index: 80; padding: 14px; }
-    .modal-backdrop.open { display: flex; }
-    .modal { background: var(--bg-panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 640px; max-height: 90dvh; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg); }
-    .modal-head { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
-    .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-    .modal-close { background: none; border: none; font-size: 18px; color: var(--muted); }
-
-    .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 150; opacity: 0; transform: translateY(10px); pointer-events: none; transition: 0.2s ease; max-width: 360px; }
-    .toast.show { opacity: 1; transform: translateY(0); }
     .hidden { display: none !important; }
 
-    @media (max-width: 768px) {
+    /* LOGIN */
+    .login-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #090e1a 0%, #1e3a8a 100%); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+    .login-card { background: #fff; color: #0f172a; width: 100%; max-width: 400px; border-radius: 18px; padding: 32px 28px; box-shadow: 0 25px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 16px; }
+    .login-logo { width: 52px; height: 52px; border-radius: 14px; background: #1e3a8a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; margin: 0 auto; }
+    .login-card h1 { font-size: 20px; font-weight: 800; text-align: center; }
+    .login-card p.sub { font-size: 13px; color: #64748b; text-align: center; margin-top: -10px; }
+    .login-error { color: #b91c1c; font-size: 12.5px; background: #fef2f2; border: 1px solid #fecaca; padding: 10px 12px; border-radius: 10px; display: none; }
+    .btn-login { background: #1e3a8a; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+    .btn-login:hover { background: #172554; }
+
+    /* FORM FIELDS */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--text-soft); }
+    .login-card .field label { color: #374151; }
+    .field input, .field select, .field textarea { padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; font-size: 13.5px; outline: none; width: 100%; background: var(--bg-panel); color: var(--text); transition: border-color 0.15s; }
+    .login-card .field input { background: #fff; color: #0f172a; border-color: #cbd5e1; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    .field-hint { font-size: 11.5px; color: var(--muted); }
+
+    /* TOP NAVBAR */
+    .topbar { height: 58px; background: var(--bg-panel); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 40; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15.5px; color: var(--text); }
+    .brand-icon { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .brand-sub { font-size: 12px; font-weight: 600; color: var(--muted); padding-left: 10px; border-left: 1px solid var(--border); }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+    /* BUTTONS */
+    .btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--bg-panel); color: var(--text); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap; }
+    .btn:hover { background: var(--bg-sub); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-success:hover { filter: brightness(0.94); }
+    .btn-soft-accent { background: var(--bg-active); color: var(--accent); border-color: rgba(37, 99, 235, 0.28); }
+    .btn-soft-accent:hover { background: rgba(37, 99, 235, 0.14); }
+    .btn-danger-ghost { background: transparent; color: var(--danger); border-color: transparent; }
+    .btn-danger-ghost:hover { background: var(--danger-bg); border-color: rgba(220, 38, 38, 0.25); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+    /* LAYOUT SHELL: SIDEBAR + MAIN */
+    .app-shell { display: grid; grid-template-columns: 265px 1fr; max-width: 1360px; width: 100%; margin: 0 auto; flex: 1; }
+
+    /* SIDEBAR */
+    .sidebar { border-right: 1px solid var(--border); background: var(--bg-panel); padding: 20px 14px; display: flex; flex-direction: column; gap: 22px; }
+    .side-section-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 10px; margin-bottom: 8px; }
+    .side-stores { display: flex; flex-direction: column; gap: 4px; }
+    .side-store-btn { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text-soft); font-size: 13.5px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+    .side-store-btn:hover { background: var(--bg-sub); color: var(--text); }
+    .side-store-btn.active { background: var(--bg-active); color: var(--accent); border-color: rgba(37, 99, 235, 0.25); font-weight: 700; }
+    .side-store-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .store-dot { width: 9px; height: 9px; border-radius: 99px; flex-shrink: 0; }
+    .store-name-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .side-count { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--bg-sub); color: var(--muted); }
+    .side-store-btn.active .side-count { background: var(--accent); color: #fff; }
+
+    .side-box { background: var(--bg-sub); border: 1px solid var(--border); border-radius: 12px; padding: 13px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 1.5; color: var(--text-soft); }
+    .side-box strong { color: var(--text); font-size: 12.5px; }
+
+    /* WORKSPACE */
+    .workspace { padding: 24px 28px 60px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+    /* WORKSPACE HEADER */
+    .ws-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .ws-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ws-title-row h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .ws-store-pill { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; color: #fff; }
+    .ws-subtitle { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .ws-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* WORKSPACE TABS */
+    .ws-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+    .ws-tab { padding: 10px 16px; border: none; background: transparent; color: var(--muted); font-size: 13.5px; font-weight: 700; border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 7px; }
+    .ws-tab:hover { color: var(--text); }
+    .ws-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .ws-tab .badge { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--bg-sub); color: var(--muted); }
+    .ws-tab.active .badge { background: var(--bg-active); color: var(--accent); }
+
+    /* FILTERS & TOOLBAR */
+    .toolbar { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-sm); }
+    .status-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .status-pill { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-sub); color: var(--muted); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+    .status-pill:hover { color: var(--text); }
+    .status-pill.active { background: var(--text); color: var(--bg-panel); border-color: var(--text); }
+    .search-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .search-row input { flex: 1; min-width: 200px; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-app); color: var(--text); font-size: 13px; outline: none; }
+    .search-row input:focus { border-color: var(--accent); background: var(--bg-panel); }
+    .search-row select { padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-app); color: var(--text); font-size: 12.5px; font-weight: 600; outline: none; }
+
+    /* RULES LIST */
+    .rules-list { display: flex; flex-direction: column; gap: 10px; }
+    .rule-card { background: var(--bg-panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 15px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-sm); transition: box-shadow 0.15s; }
+    .rule-card:hover { box-shadow: var(--shadow-md); }
+    .rule-card.is-paused { opacity: 0.65; }
+    .rule-card.is-newest { border-color: rgba(22, 163, 74, 0.4); border-left-color: var(--success); }
+
+    .rule-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .rule-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+    .rule-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .pill-green { background: var(--success-bg); color: var(--success); border: 1px solid rgba(22, 163, 74, 0.25); }
+    .pill-blue { background: var(--bg-active); color: var(--accent); border: 1px solid rgba(37, 99, 235, 0.2); }
+    .pill-amber { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(217, 119, 6, 0.25); }
+    .pill-red { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(220, 38, 38, 0.25); }
+    .pill-gray { background: var(--bg-sub); color: var(--muted); border: 1px solid var(--border); }
+
+    .rule-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+    .diff-box { display: flex; flex-direction: column; gap: 6px; }
+    .diff-wrong { background: var(--danger-bg); border-left: 3px solid var(--danger); padding: 7px 11px; border-radius: 6px; font-size: 12.5px; color: var(--danger); }
+    .diff-wrong span { text-decoration: line-through; }
+    .diff-right { background: var(--success-bg); border-left: 3px solid var(--success); padding: 8px 11px; border-radius: 6px; font-size: 13.5px; line-height: 1.5; color: var(--text); white-space: pre-wrap; }
+    .rule-text-plain { font-size: 13.5px; line-height: 1.55; color: var(--text-soft); white-space: pre-wrap; background: var(--bg-sub); padding: 10px 12px; border-radius: 8px; }
+
+    .empty-state { background: var(--bg-panel); border: 1px dashed var(--border-strong); border-radius: 14px; padding: 42px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .empty-state .ico { font-size: 32px; }
+    .empty-state h3 { font-size: 15.5px; font-weight: 700; }
+    .empty-state p { font-size: 13px; color: var(--muted); max-width: 400px; line-height: 1.5; }
+
+    /* BASE EDITOR CARD */
+    .base-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow-sm); }
+    .base-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .base-tip { background: var(--bg-active); border: 1px solid rgba(37, 99, 235, 0.2); border-radius: 10px; padding: 11px 14px; font-size: 12.5px; line-height: 1.5; color: var(--text-soft); }
+    .base-textarea { width: 100%; min-height: 430px; padding: 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-app); color: var(--text); font-size: 13.5px; line-height: 1.6; resize: vertical; outline: none; }
+    .base-textarea:focus { border-color: var(--accent); background: var(--bg-panel); }
+    .base-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+
+    /* SLIDE-OVER DRAWER (NOVO ENSINAMENTO) */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); display: none; justify-content: flex-end; z-index: 90; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer { background: var(--bg-panel); color: var(--text); width: 100%; max-width: 580px; height: 100%; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); border-left: 1px solid var(--border); animation: slideIn 0.2s ease-out; }
+    @keyframes slideIn { from { transform: translateX(30px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    .drawer-head { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .drawer-head h2 { font-size: 16.5px; font-weight: 800; }
+    .drawer-body { padding: 20px 22px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 18px; }
+    .drawer-foot { padding: 14px 22px; border-top: 1px solid var(--border); background: var(--bg-sub); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+    .step-label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-bottom: 8px; display: block; }
+    .mode-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .mode-chip { padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--bg-app); color: var(--text); text-align: left; display: flex; flex-direction: column; gap: 3px; }
+    .mode-chip:hover { border-color: var(--accent); }
+    .mode-chip.active { border-color: var(--accent); background: var(--bg-active); }
+    .mode-chip strong { font-size: 12.5px; }
+    .mode-chip span { font-size: 11px; color: var(--muted); line-height: 1.3; }
+
+    .guide-banner { background: var(--bg-sub); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 8px; font-size: 12.5px; line-height: 1.45; color: var(--text-soft); }
+
+    /* GRAVADOR */
+    .voice-box { border: 1.5px dashed var(--accent); background: var(--bg-active); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .voice-box.recording { border-style: solid; border-color: var(--danger); background: var(--danger-bg); }
+    .rec-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--danger); display: inline-block; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .voice-raw-box { background: var(--bg-sub); border-left: 3px solid var(--accent); padding: 9px 12px; border-radius: 8px; font-size: 12px; color: var(--text-soft); }
+
+    /* MODAL */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; z-index: 110; padding: 14px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--bg-panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 640px; max-height: 90dvh; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg); }
+    .modal-head { padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .modal-close { background: none; border: none; font-size: 18px; color: var(--muted); padding: 4px 8px; border-radius: 6px; }
+    .modal-close:hover { background: var(--bg-sub); color: var(--text); }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 250; opacity: 0; transform: translateY(10px); pointer-events: none; transition: 0.2s ease; max-width: 360px; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); padding: 12px 14px; gap: 10px; }
+      .side-stores { flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+      .side-store-btn { width: auto; flex-shrink: 0; padding: 8px 12px; }
+      .side-extra-desktop { display: none; }
+      .workspace { padding: 16px 14px 60px; }
+      .brand-sub { display: none; }
+    }
+    @media (max-width: 640px) {
       input, select, textarea { font-size: 16px !important; }
-      .mode-grid { grid-template-columns: 1fr 1fr; }
-      .store-tab { flex: 1; justify-content: center; padding: 9px 10px; font-size: 12.5px; }
+      .mode-chips { grid-template-columns: 1fr 1fr; }
       .toast { left: 12px; right: 12px; bottom: 14px; max-width: none; text-align: center; }
     }
   </style>
 </head>
 <body>
 
+  <!-- TELA DE LOGIN -->
   <div class="login-screen" id="loginScreen">
     <div class="login-card">
       <div class="login-logo">🧠</div>
-      <h1>Treinador da IA — GRUPOMC</h1>
-      <p class="sub">Acesso exclusivo do Gestor para ensinar e corrigir a IA</p>
-      <div class="field"><label>E-mail do Gestor</label><input type="email" id="loginEmail" placeholder="exemplo@mundocarol.com.br" onkeydown="if(event.key==='Enter') document.getElementById('loginPassword').focus()" /></div>
-      <div class="field"><label>Senha</label><input type="password" id="loginPassword" placeholder="Digite sua senha..." onkeydown="if(event.key==='Enter') doLogin()" /></div>
+      <h1>Central da IA — GRUPOMC</h1>
+      <p class="sub">Painel do Gestor para ensinar e gerenciar a IA</p>
+      <div class="field">
+        <label>E-mail do Gestor</label>
+        <input type="email" id="loginEmail" placeholder="exemplo@mundocarol.com.br" onkeydown="if(event.key==='Enter') document.getElementById('loginPassword').focus()" />
+      </div>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="loginPassword" placeholder="Digite sua senha..." onkeydown="if(event.key==='Enter') doLogin()" />
+      </div>
       <div id="loginError" class="login-error"></div>
-      <button id="btnLogin" class="btn-login" onclick="doLogin()">Entrar</button>
+      <button id="btnLogin" class="btn-login" onclick="doLogin()">Entrar no Painel</button>
     </div>
   </div>
 
-  <header>
-    <div class="brand">🧠 Treinador da IA <span id="hdrStoreBadge" style="font-size:12px;opacity:0.85;font-weight:600;"></span></div>
-    <div class="hdr-actions">
-      <a href="index.html" class="btn-hdr">💬 Ir para o Chat</a>
-      <button class="btn-hdr" onclick="toggleTheme()" id="btnTheme">🌙</button>
-      <button class="btn-hdr" onclick="logout()">Sair</button>
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🧠</div>
+      <span>Central da IA</span>
+      <span class="brand-sub">GRUPOMC</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-sm" id="btnBrainTop" onclick="openBrainPreviewModal()">👁️ Ver Cérebro</button>
+      <a href="index.html" class="btn btn-sm">💬 Ir ao Chat</a>
+      <button class="btn btn-sm" onclick="toggleTheme()" id="btnTheme" title="Alternar tema">🌙</button>
+      <button class="btn btn-sm" onclick="logout()">Sair</button>
     </div>
   </header>
 
-  <main class="container hidden" id="mainApp">
-    <!-- 1. ABAS SEPARADAS POR LOJA -->
-    <div class="store-tabs" id="storeTabs"></div>
-
-    <!-- 2. SUB-ABAS: ENSINAR & REGRAS vs BASE FIXA (.TXT) -->
-    <div class="sub-tabs-bar">
-      <div class="sub-tabs">
-        <button class="sub-tab active" id="subTabRules" onclick="setSubTab('rules')">✨ Ensinamentos & Correções</button>
-        <button class="sub-tab" id="subTabBase" onclick="setSubTab('base')">📄 Base Fixa da Loja (.txt na nuvem)</button>
+  <!-- SHELL PRINCIPAL -->
+  <div class="app-shell hidden" id="mainApp">
+    <!-- MENU LATERAL (LOJAS) -->
+    <aside class="sidebar">
+      <div>
+        <div class="side-section-label">1. Escolha a Loja</div>
+        <div class="side-stores" id="sidebarStores"></div>
       </div>
-      <button class="btn btn-sm" id="btnPreviewBrain" onclick="openBrainPreviewModal()">👁️ Ver Cérebro Completo que a IA Lê Agora</button>
-    </div>
 
-    <!-- VIEW A: ENSINAR + GERIR REGRAS -->
-    <div id="rulesView" style="display:flex;flex-direction:column;gap:16px;">
-      <section class="card">
-        <div class="card-title">
-          <span id="createCardTitle">➕ Novo Ensinamento</span>
-          <span style="font-size:11.5px;color:var(--success);font-weight:700;">⚡ Informação mais nova sempre prevalece</span>
+      <div class="side-extra-desktop" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="side-box">
+          <strong>💡 Como funciona a IA?</strong>
+          <span>A IA lê primeiro o <b>Manual Fixo</b> da loja e depois todas as <b>Regras Ativas</b> em ordem.</span>
+          <span><b>Regra de ouro:</b> o ensinamento mais novo sempre prevalece sobre o antigo.</span>
         </div>
+        <button class="btn btn-soft-accent" id="btnBrainSide" onclick="openBrainPreviewModal()">
+          👁️ Espiar o que a IA lê agora
+        </button>
+      </div>
+    </aside>
 
-        <div class="field">
-          <label>1. Escolha o que você quer ensinar agora:</label>
-          <div class="mode-grid" id="modeGrid"></div>
-        </div>
-
-        <div id="modeGuidanceBox" class="info-tip"></div>
-
-        <!-- GRAVADOR DE ÁUDIO -->
-        <div id="voiceBox" class="voice-box"></div>
-        <div id="voiceTranscriptBox" class="voice-raw-box hidden"></div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
-          <div class="field">
-            <label>Título curto (para achar fácil depois)</label>
-            <input type="text" id="ruleTitleInput" placeholder="Ex: Horário dia 31/12 ou Cor da caixa..." />
+    <!-- ÁREA DE TRABALHO -->
+    <main class="workspace">
+      <!-- CABEÇALHO DA LOJA -->
+      <div class="ws-header">
+        <div>
+          <div class="ws-title-row">
+            <h1 id="wsStoreTitle">Carregando...</h1>
+            <span class="ws-store-pill" id="wsStorePill"></span>
           </div>
-          <div class="field" id="expiresFieldWrap">
-            <label>Validade (opcional — para avisos temporários/feriados)</label>
-            <div style="display:flex;gap:6px;align-items:center;">
-              <input type="date" id="ruleExpiresInput" style="flex:1;" />
-              <button type="button" class="btn btn-sm" onclick="setQuickExpiry(0)" title="Expira hoje à noite">Hoje</button>
-              <button type="button" class="btn btn-sm" onclick="setQuickExpiry(1)" title="Expira amanhã">Amanhã</button>
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('ruleExpiresInput').value=''" title="Sem data de expiração">✕</button>
+          <p class="ws-subtitle" id="wsStoreSubtitle">Gerencie regras, correções e o manual fixo desta loja.</p>
+        </div>
+        <div class="ws-actions">
+          <button class="btn btn-soft-accent" onclick="openCreateDrawer(true)">🎙️ Ensinar por Áudio</button>
+          <button class="btn btn-primary" onclick="openCreateDrawer(false)">+ Novo Ensinamento</button>
+        </div>
+      </div>
+
+      <!-- ABAS INTERNAS DA LOJA -->
+      <div class="ws-tabs">
+        <button class="ws-tab active" id="tabRules" onclick="setSubTab('rules')">
+          📚 Regras &amp; Correções <span class="badge" id="tabRulesCount">0</span>
+        </button>
+        <button class="ws-tab" id="tabBase" onclick="setSubTab('base')">
+          📄 Manual Fixo (.txt na nuvem)
+        </button>
+      </div>
+
+      <!-- CONTEÚDO 1: LISTA DE REGRAS -->
+      <section id="rulesView" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="toolbar">
+          <div class="status-pills" id="statusPills"></div>
+          <div class="search-row">
+            <input type="text" id="rulesSearchInput" placeholder="🔍 Buscar por título, pergunta ou resposta..." oninput="renderRulesList()" />
+            <select id="rulesCatFilter" onchange="renderRulesList()">
+              <option value="all">Todas as categorias</option>
+              <option value="correcao">🔧 Correções</option>
+              <option value="feriado_horario">📅 Feriados / Horários</option>
+              <option value="aviso_temporario">📢 Avisos / Promoções</option>
+              <option value="produto_regra">📦 Produtos / Regras</option>
+              <option value="texto_livre">✍️ Texto Livre</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rules-list" id="rulesListContainer"></div>
+      </section>
+
+      <!-- CONTEÚDO 2: MANUAL FIXO (.TXT) -->
+      <section id="baseView" class="hidden">
+        <div class="base-card">
+          <div class="base-head">
+            <div>
+              <h2 style="font-size:16px;font-weight:800;" id="baseTitle">📄 Manual Fixo da Loja</h2>
+              <span id="baseUnsavedBadge" class="pill pill-amber hidden" style="margin-top:4px;">● Alterações não salvas</span>
             </div>
+            <button class="btn btn-success" onclick="saveStoreBaseKnowledge()">💾 Salvar Manual Fixo</button>
+          </div>
+
+          <div class="base-tip">
+            Este é o texto principal da loja salvo na nuvem. Use-o para informações permanentes (endereço, políticas fixas, catálogo geral). Para correções rápidas ou avisos do dia a dia, prefira a aba <strong>Regras &amp; Correções</strong>.
+          </div>
+
+          <textarea id="baseKnowledgeTextarea" class="base-textarea" placeholder="Cole ou edite aqui o manual completo da loja..." oninput="onBaseInput()"></textarea>
+
+          <div class="base-foot">
+            <span id="baseCharCount">0 caracteres</span>
+            <button class="btn btn-success" onclick="saveStoreBaseKnowledge()">💾 Salvar Manual Fixo</button>
           </div>
         </div>
+      </section>
+    </main>
+  </div>
 
-        <div class="field hidden" id="wrongAnswerWrap">
-          <label style="color:var(--danger);">❌ O que a IA respondeu errado (ou informação antiga que NÃO vale mais):</label>
-          <textarea id="ruleWrongInput" rows="2" placeholder="Ex: A IA disse que a parede era azul / ou que entregamos domingo..."></textarea>
+  <!-- DRAWER LATERAL: CRIAR NOVO ENSINAMENTO -->
+  <div class="drawer-backdrop" id="createDrawerBackdrop" onclick="if(event.target===this) closeCreateDrawer()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <div>
+          <h2>➕ Novo Ensinamento</h2>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">A IA aprende na hora em que você salvar</div>
         </div>
+        <button class="modal-close" onclick="closeCreateDrawer()">✕</button>
+      </div>
 
+      <div class="drawer-body">
+        <!-- PASSO 1: LOJA DESTINO -->
         <div class="field">
-          <label id="ruleTextLabel">✅ O que a IA deve responder / saber a partir de agora:</label>
-          <textarea id="ruleTextInput" rows="3" placeholder="Escreva de forma clara e direta (ou grave um áudio acima para preencher automático)..."></textarea>
+          <label>Aplicar para qual loja?</label>
+          <select id="newRuleStoreSelect"></select>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer;">
-            <input type="checkbox" id="ruleUrgentChk" style="width:17px;height:17px;accent-color:var(--danger);" />
-            🚨 Marcar como Prioridade / Aviso Urgente
-          </label>
-          <button id="btnSaveRule" class="btn btn-success" onclick="saveNewRule()">💾 Salvar Ensinamento na IA</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-title">
-          <span id="rulesListTitle">📚 Aprendizados Salvos</span>
-          <span style="font-size:11.5px;color:var(--muted);">Ordem do mais novo (topo) para o mais antigo</span>
+        <!-- PASSO 2: TIPO -->
+        <div>
+          <span class="step-label">1. O que você quer fazer?</span>
+          <div class="mode-chips" id="modeGrid"></div>
         </div>
 
-        <div class="filters-row">
-          <input type="text" id="rulesSearchInput" placeholder="🔍 Buscar nos aprendizados..." oninput="renderRulesList()" />
-          <select id="rulesStatusFilter" onchange="renderRulesList()" style="padding:9px 10px;border:1.5px solid var(--border);border-radius:10px;background:var(--bg-sub);color:var(--text);font-size:12.5px;font-weight:600;">
-            <option value="active">🟢 Somente Ativas</option>
-            <option value="paused">⏸️ Pausadas</option>
-            <option value="expired">⌛ Vencidas</option>
-            <option value="all">Todas</option>
-          </select>
-          <select id="rulesCatFilter" onchange="renderRulesList()" style="padding:9px 10px;border:1.5px solid var(--border);border-radius:10px;background:var(--bg-sub);color:var(--text);font-size:12.5px;font-weight:600;">
-            <option value="all">Todas categorias</option>
-            <option value="correcao">🔧 Correções</option>
-            <option value="feriado_horario">📅 Feriados / Horários</option>
-            <option value="aviso_temporario">📢 Avisos</option>
-            <option value="produto_regra">📦 Produtos / Regras</option>
-            <option value="texto_livre">✍️ Texto Livre</option>
-          </select>
+        <div class="guide-banner" id="modeGuidanceBox"></div>
+
+        <!-- PASSO 3: ÁUDIO OPCIONAL -->
+        <div>
+          <span class="step-label">2. Falar por áudio (opcional) ou digitar abaixo</span>
+          <div id="voiceBox" class="voice-box"></div>
+          <div id="voiceTranscriptBox" class="voice-raw-box hidden" style="margin-top:8px;"></div>
         </div>
 
-        <div id="rulesListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
-      </section>
+        <!-- PASSO 4: CAMPOS DO ENSINAMENTO -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <span class="step-label">3. Conteúdo do ensinamento</span>
+
+          <div class="field hidden" id="wrongAnswerWrap">
+            <label style="color:var(--danger);">❌ O que a IA respondeu errado (ou o que mudou):</label>
+            <textarea id="ruleWrongInput" rows="2" placeholder="Ex: A IA disse que entregamos no domingo..."></textarea>
+          </div>
+
+          <div class="field">
+            <label id="ruleTextLabel">✅ O que a IA deve saber / responder agora:</label>
+            <textarea id="ruleTextInput" rows="4" placeholder="Escreva de forma clara e direta..."></textarea>
+          </div>
+
+          <div class="field">
+            <label>Título curto (opcional — ajuda a localizar depois)</label>
+            <input type="text" id="ruleTitleInput" placeholder="Ex: Horário de Natal, Cor da caixa..." />
+            <span class="field-hint">Se deixar em branco, usamos o início do texto automaticamente.</span>
+          </div>
+
+          <div style="background:var(--bg-sub);border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;">
+            <div class="field">
+              <label>Validade automática (opcional — ideal para feriados/promoções)</label>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <input type="date" id="ruleExpiresInput" style="flex:1;" />
+                <button type="button" class="btn btn-sm" onclick="setQuickExpiry(0)">Hoje</button>
+                <button type="button" class="btn btn-sm" onclick="setQuickExpiry(1)">Amanhã</button>
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('ruleExpiresInput').value=''" title="Limpar data">✕</button>
+              </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="ruleUrgentChk" style="width:17px;height:17px;accent-color:var(--danger);" />
+              🚨 Marcar como Aviso Urgente / Prioritário
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-foot">
+        <button class="btn" onclick="closeCreateDrawer()">Cancelar</button>
+        <button id="btnSaveRule" class="btn btn-success" onclick="saveNewRule()">💾 Salvar na IA</button>
+      </div>
     </div>
-
-    <!-- VIEW B: BASE FIXA DA LOJA (.TXT NA NUVEM) -->
-    <div id="baseView" class="hidden">
-      <section class="card">
-        <div class="card-title">
-          <span id="baseTitle">📄 Base Fixa da Loja</span>
-          <button class="btn btn-success" onclick="saveStoreBaseKnowledge()">💾 Salvar Base Fixa</button>
-        </div>
-        <div class="info-tip">
-          Esta é a base principal da loja na nuvem (importada do arquivo <code>.txt</code> do seu PC). Você pode editar qualquer texto antigo aqui — e tudo que você adicionar na aba <strong>✨ Ensinamentos & Correções</strong> entra logo abaixo disto com prioridade máxima.
-        </div>
-        <div class="field">
-          <textarea id="baseKnowledgeTextarea" rows="18" placeholder="Carregando base da loja..."></textarea>
-        </div>
-        <div style="display:flex;justify-content:flex-end;">
-          <button class="btn btn-success" onclick="saveStoreBaseKnowledge()">💾 Salvar Base Fixa</button>
-        </div>
-      </section>
-    </div>
-  </main>
+  </div>
 
   <!-- MODAL EDITAR REGRA -->
-  <div class="modal-backdrop" id="modalEditRule">
+  <div class="modal-backdrop" id="modalEditRule" onclick="if(event.target===this) closeModal('modalEditRule')">
     <div class="modal">
       <div class="modal-head">
         <span>✏️ Editar Ensinamento</span>
@@ -308,8 +464,8 @@
   </div>
 
   <!-- MODAL VER CÉREBRO COMPLETO -->
-  <div class="modal-backdrop" id="modalBrainPreview">
-    <div class="modal" style="max-width:760px;">
+  <div class="modal-backdrop" id="modalBrainPreview" onclick="if(event.target===this) closeModal('modalBrainPreview')">
+    <div class="modal" style="max-width:780px;">
       <div class="modal-head">
         <span id="brainPreviewTitle">👁️ Cérebro Atual da IA</span>
         <button class="modal-close" onclick="closeModal('modalBrainPreview')">✕</button>
@@ -350,8 +506,11 @@
     let rules = [];
     let selectedStoreId = 'loja1';
     let selectedSubTab = 'rules';
+    let selectedStatusFilter = 'active';
     let selectedCategory = 'correcao';
     let lastAudioSource = 'text';
+    let baseDirty = false;
+    let lastBrainCombined = '';
 
     let mediaRecorder = null, audioChunks = [], isRecording = false, cancelRecFlag = false, recTimer = null, recStartMs = 0, isTranscribing = false;
 
@@ -366,43 +525,43 @@
     const categoriesMeta = [
       {
         id: 'correcao',
-        label: '🔧 Corrigir Erro da IA',
+        label: '🔧 Corrigir Erro',
         short: 'Correção',
-        desc: 'Use quando viu a IA responder algo errado ou desatualizado.',
-        guide: '<strong>Como preencher:</strong> Escreva em cima o que a IA respondeu errado (ex.: <em>"disse que a parede era azul"</em>) e embaixo a informação certa (ex.: <em>"a parede agora é rosa"</em>). A IA vai ignorar o antigo imediatamente!',
-        placeholder: 'Ex: Quando perguntarem a cor da parede ou prazo X, responda sempre que agora é rosa...'
+        desc: 'Substituir resposta errada',
+        guide: '<strong>Como preencher:</strong> Escreva o que a IA respondeu errado e logo abaixo a resposta correta. Ela passa a obedecer a nova regra na hora.',
+        placeholder: 'Ex: A parede da loja agora é rosa (não é mais azul)...'
       },
       {
         id: 'feriado_horario',
         label: '📅 Feriado / Horário',
         short: 'Feriado/Horário',
-        desc: 'Avisar fechamento, feriado ou horário especial de um dia.',
-        guide: '<strong>Dica:</strong> Escolha uma <strong>Validade</strong> abaixo (ex.: o último dia do feriado). Quando passar dessa data, a IA para de avisar sozinha!',
-        placeholder: 'Ex: Dia 31/12 vamos atender somente até as 14h e retornamos dia 02/01 às 08h30. O site aceita pedidos normalmente 24h.'
+        desc: 'Horário especial ou folga',
+        guide: '<strong>Dica:</strong> Preencha a <strong>Validade</strong> abaixo com o último dia do feriado. Quando passar a data, a regra expira sozinha.',
+        placeholder: 'Ex: Dia 31/12 atendemos só até as 14h. Voltamos dia 02/01 às 08h30.'
       },
       {
         id: 'aviso_temporario',
         label: '📢 Aviso / Promoção',
         short: 'Aviso',
-        desc: 'Recado importante, promoção ativa ou aviso temporário.',
-        guide: '<strong>Como funciona:</strong> Ideal para promoções, falta momentânea de algum item ou avisos de entrega do dia.',
-        placeholder: 'Ex: Hoje estamos com promoção de frete ou o modelo X está temporariamente esgotado até a equipe confirmar.'
+        desc: 'Recado ou campanha ativa',
+        guide: '<strong>Ideal para:</strong> Promoções da semana, frete especial ou falta temporária de algum produto.',
+        placeholder: 'Ex: Hoje estamos com frete grátis acima de R$ 150 na região...'
       },
       {
         id: 'produto_regra',
-        label: '📦 Produto / Link / Regra',
+        label: '📦 Produto / Link',
         short: 'Produto/Regra',
-        desc: 'Ensinar sobre um produto novo, exceção ou link.',
-        guide: '<strong>Como funciona:</strong> Ensine detalhes novos de produtos, links específicos ou regras de atendimento.',
-        placeholder: 'Ex: Agora trabalhamos com caixa preta modelo X; quem perguntar pode olhar no link...'
+        desc: 'Regra de item ou link novo',
+        guide: '<strong>Como usar:</strong> Ensine detalhes de um produto novo, prazo de produção ou link específico de compra.',
+        placeholder: 'Ex: Novo modelo de caixa preta disponível no link...'
       },
       {
         id: 'texto_livre',
         label: '✍️ Texto Livre',
         short: 'Texto Livre',
-        desc: 'Escreva ou fale qualquer instrução livre para a IA.',
-        guide: '<strong>Liberdade total:</strong> Escreva ou grave um áudio explicando do seu jeito. Lembre: tudo que você salvar aqui fica no topo de prioridade!',
-        placeholder: 'Digite ou grave qualquer ensinamento novo para a IA...'
+        desc: 'Qualquer instrução geral',
+        guide: '<strong>Liberdade total:</strong> Escreva ou fale qualquer regra nova. O que é salvo mais recente sempre manda.',
+        placeholder: 'Digite ou grave qualquer instrução para a IA...'
       }
     ];
 
@@ -418,7 +577,7 @@
       const d = new Date(iso);
       return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${d.toTimeString().slice(0, 5)}`;
     }
-    function getStoreColor(id) { return storeThemeColors[id] || '#1e40af'; }
+    function getStoreColor(id) { return storeThemeColors[id] || '#2563eb'; }
     function getStoreObj(id) {
       if (id === 'todas') return { id: 'todas', name: 'Todas as Lojas' };
       return stores.find(s => s.id === id) || { id, name: id };
@@ -441,7 +600,7 @@
       if (!email || !password) { errEl.style.display = 'block'; errEl.textContent = 'Preencha e-mail e senha.'; return; }
       btn.disabled = true; btn.textContent = 'Entrando...';
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      btn.disabled = false; btn.textContent = 'Entrar';
+      btn.disabled = false; btn.textContent = 'Entrar no Painel';
       if (error) { errEl.style.display = 'block'; errEl.textContent = 'E-mail ou senha incorretos!'; return; }
       localStorage.setItem('central_last_email', email);
       await enterSession(data.user);
@@ -485,72 +644,96 @@
       sb.channel('ai-trainer-sync')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ai_knowledge_rules' }, async () => {
           await loadData();
-          renderStoreTabs();
+          renderSidebarStores();
+          renderWorkspaceHeader();
           renderRulesList();
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'stores' }, async () => {
           const { data } = await sb.from('stores').select('*').order('id');
           if (data) stores = data;
-          renderStoreTabs();
-          if (selectedSubTab === 'base') loadBaseTextarea();
+          renderSidebarStores();
+          if (selectedSubTab === 'base' && !baseDirty) loadBaseTextarea();
         })
         .subscribe();
     }
 
     function renderAll() {
-      renderStoreTabs();
-      renderModeGrid();
-      renderVoiceBox();
+      renderSidebarStores();
+      renderWorkspaceHeader();
       updateSubTabVisibility();
       renderRulesList();
+      renderModeGrid();
+      renderVoiceBox();
     }
 
-    function renderStoreTabs() {
-      const activeStores = stores.filter(s => s.active);
+    function getCountsForStore(sid) {
       const today = getTodayDateStr();
+      const storeRules = rules.filter(r => r.store_id === sid);
+      const active = storeRules.filter(r => r.is_active && (!r.expires_on || r.expires_on >= today)).length;
+      const paused = storeRules.filter(r => !r.is_active).length;
+      const expired = storeRules.filter(r => r.is_active && r.expires_on && r.expires_on < today).length;
+      return { active, paused, expired, total: storeRules.length };
+    }
 
-      const countActiveFor = (sid) => rules.filter(r =>
-        r.is_active && r.store_id === sid && (!r.expires_on || r.expires_on >= today)
-      ).length;
+    function renderSidebarStores() {
+      const activeStores = stores.filter(s => s.active);
+      const list = [
+        ...activeStores.map(s => ({ id: s.id, name: s.name })),
+        { id: 'todas', name: 'Todas as Lojas' }
+      ];
 
-      document.getElementById('storeTabs').innerHTML = [
-        ...activeStores.map(s => {
-          const isAct = selectedStoreId === s.id;
-          const col = getStoreColor(s.id);
-          return `
-            <button class="store-tab ${isAct ? 'active' : ''}"
-              style="${isAct ? `background:${col};` : `border-left:5px solid ${col};`}"
-              onclick="selectStore('${s.id}')">
-              <span>🏪 ${escapeHtml(s.name)}</span>
-              <span class="cnt">${countActiveFor(s.id)}</span>
-            </button>`;
-        }),
-        `<button class="store-tab ${selectedStoreId === 'todas' ? 'active' : ''}"
-          style="${selectedStoreId === 'todas' ? 'background:#334155;' : 'border-left:5px solid #334155;'}"
-          onclick="selectStore('todas')">
-          <span>🌐 Todas as Lojas</span>
-          <span class="cnt">${countActiveFor('todas')}</span>
-        </button>`
-      ].join('');
+      document.getElementById('sidebarStores').innerHTML = list.map(s => {
+        const isAct = selectedStoreId === s.id;
+        const col = getStoreColor(s.id);
+        const cnt = getCountsForStore(s.id).active;
+        return `
+          <button class="side-store-btn ${isAct ? 'active' : ''}" onclick="selectStore('${s.id}')">
+            <span class="side-store-left">
+              <span class="store-dot" style="background:${col};"></span>
+              <span class="store-name-txt">${escapeHtml(s.name)}</span>
+            </span>
+            <span class="side-count">${cnt}</span>
+          </button>`;
+      }).join('');
+    }
 
+    function renderWorkspaceHeader() {
       const st = getStoreObj(selectedStoreId);
-      document.getElementById('hdrStoreBadge').textContent = `• ${st.name}`;
-      document.getElementById('createCardTitle').textContent = `➕ Novo Ensinamento — ${st.name}`;
-      document.getElementById('rulesListTitle').textContent = `📚 Aprendizados de: ${st.name}`;
-      document.getElementById('btnPreviewBrain').classList.toggle('hidden', selectedStoreId === 'todas');
+      const col = getStoreColor(selectedStoreId);
+      const cnt = getCountsForStore(selectedStoreId);
+
+      document.getElementById('wsStoreTitle').textContent = st.name;
+      const pill = document.getElementById('wsStorePill');
+      pill.textContent = selectedStoreId === 'todas' ? 'Global' : 'Loja Ativa';
+      pill.style.background = col;
+
+      document.getElementById('wsStoreSubtitle').textContent = selectedStoreId === 'todas'
+        ? 'Regras globais valem para todas as lojas ao mesmo tempo.'
+        : `Gerencie as regras e o manual fixo da loja ${st.name}.`;
+
+      document.getElementById('tabRulesCount').textContent = cnt.active;
+
+      const isGlobal = selectedStoreId === 'todas';
+      document.getElementById('btnBrainSide').classList.toggle('hidden', isGlobal);
+      document.getElementById('btnBrainTop').classList.toggle('hidden', isGlobal);
     }
 
     function selectStore(sid) {
+      if (baseDirty && selectedSubTab === 'base') {
+        if (!confirm('Você tem alterações não salvas no Manual Fixo. Deseja sair sem salvar?')) return;
+      }
       selectedStoreId = sid;
+      baseDirty = false;
       if (sid === 'todas' && selectedSubTab === 'base') selectedSubTab = 'rules';
-      renderStoreTabs();
+      renderSidebarStores();
+      renderWorkspaceHeader();
       updateSubTabVisibility();
       renderRulesList();
     }
 
     function setSubTab(tab) {
       if (tab === 'base' && selectedStoreId === 'todas') {
-        showToast('Selecione uma loja específica acima para editar a Base Fixa (.txt) dela!');
+        showToast('Escolha uma loja específica na esquerda para editar o Manual Fixo dela.');
         return;
       }
       selectedSubTab = tab;
@@ -559,9 +742,9 @@
 
     function updateSubTabVisibility() {
       const showBase = selectedSubTab === 'base' && selectedStoreId !== 'todas';
-      document.getElementById('subTabRules').classList.toggle('active', !showBase);
-      document.getElementById('subTabBase').classList.toggle('active', showBase);
-      document.getElementById('subTabBase').classList.toggle('hidden', selectedStoreId === 'todas');
+      document.getElementById('tabRules').classList.toggle('active', !showBase);
+      document.getElementById('tabBase').classList.toggle('active', showBase);
+      document.getElementById('tabBase').classList.toggle('hidden', selectedStoreId === 'todas');
       document.getElementById('rulesView').classList.toggle('hidden', showBase);
       document.getElementById('baseView').classList.toggle('hidden', !showBase);
       if (showBase) loadBaseTextarea();
@@ -569,8 +752,22 @@
 
     function loadBaseTextarea() {
       const st = stores.find(s => s.id === selectedStoreId);
-      document.getElementById('baseTitle').textContent = `📄 Base Fixa — ${st ? st.name : ''}`;
+      document.getElementById('baseTitle').textContent = `📄 Manual Fixo — ${st ? st.name : ''}`;
       document.getElementById('baseKnowledgeTextarea').value = st?.base_knowledge || '';
+      baseDirty = false;
+      document.getElementById('baseUnsavedBadge').classList.add('hidden');
+      updateBaseCharCount();
+    }
+
+    function onBaseInput() {
+      baseDirty = true;
+      document.getElementById('baseUnsavedBadge').classList.remove('hidden');
+      updateBaseCharCount();
+    }
+
+    function updateBaseCharCount() {
+      const len = document.getElementById('baseKnowledgeTextarea').value.length;
+      document.getElementById('baseCharCount').textContent = `${len.toLocaleString('pt-BR')} caracteres`;
     }
 
     async function saveStoreBaseKnowledge() {
@@ -578,14 +775,138 @@
       if (!st) return;
       const text = document.getElementById('baseKnowledgeTextarea').value;
       const { error } = await sb.from('stores').update({ base_knowledge: text }).eq('id', st.id);
-      if (error) { alert('Erro ao salvar base: ' + error.message); return; }
+      if (error) { alert('Erro ao salvar manual fixo: ' + error.message); return; }
       st.base_knowledge = text;
-      showToast(`✅ Base fixa de ${st.name} salva na nuvem! A IA já usa ela.`);
+      baseDirty = false;
+      document.getElementById('baseUnsavedBadge').classList.add('hidden');
+      showToast(`✅ Manual Fixo de ${st.name} salvo com sucesso!`);
+    }
+
+    function setStatusFilter(status) {
+      selectedStatusFilter = status;
+      renderRulesList();
+    }
+
+    function renderStatusPills() {
+      const cnt = getCountsForStore(selectedStoreId);
+      const items = [
+        { id: 'active', label: `🟢 Ativas (${cnt.active})` },
+        { id: 'paused', label: `⏸️ Pausadas (${cnt.paused})` },
+        { id: 'expired', label: `⌛ Vencidas (${cnt.expired})` },
+        { id: 'all', label: `📋 Todas (${cnt.total})` }
+      ];
+      document.getElementById('statusPills').innerHTML = items.map(it => `
+        <button type="button" class="status-pill ${selectedStatusFilter === it.id ? 'active' : ''}" onclick="setStatusFilter('${it.id}')">
+          ${it.label}
+        </button>
+      `).join('');
+    }
+
+    function renderRulesList() {
+      renderStatusPills();
+      const container = document.getElementById('rulesListContainer');
+      const q = (document.getElementById('rulesSearchInput')?.value || '').toLowerCase();
+      const catFilter = document.getElementById('rulesCatFilter')?.value || 'all';
+      const today = getTodayDateStr();
+
+      const filtered = rules.filter(r => {
+        if (r.store_id !== selectedStoreId) return false;
+        const isExpired = Boolean(r.expires_on && r.expires_on < today);
+        if (selectedStatusFilter === 'active' && (!r.is_active || isExpired)) return false;
+        if (selectedStatusFilter === 'paused' && r.is_active) return false;
+        if (selectedStatusFilter === 'expired' && !isExpired) return false;
+        if (catFilter !== 'all' && r.category !== catFilter) return false;
+        if (q) {
+          const hay = `${r.title} ${r.wrong_answer} ${r.rule_text}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="ico">🧠</div>
+            <h3>Nenhum ensinamento encontrado aqui</h3>
+            <p>${selectedStatusFilter === 'active'
+              ? 'Esta loja ainda não possui regras extras ativas. Clique abaixo para ensinar ou corrigir a IA.'
+              : 'Nenhuma regra corresponde a este filtro.'}</p>
+            <button class="btn btn-primary" onclick="openCreateDrawer(false)">+ Novo Ensinamento</button>
+          </div>`;
+        return;
+      }
+
+      const newestActiveId = rules.find(r =>
+        r.store_id === selectedStoreId && r.is_active && (!r.expires_on || r.expires_on >= today)
+      )?.id;
+
+      const storeColor = getStoreColor(selectedStoreId);
+
+      container.innerHTML = filtered.map(r => {
+        const catObj = categoriesMeta.find(c => c.id === r.category) || { short: r.category };
+        const isExpired = Boolean(r.expires_on && r.expires_on < today);
+        const isNewest = r.id === newestActiveId;
+
+        return `
+          <div class="rule-card ${!r.is_active ? 'is-paused' : ''} ${isNewest ? 'is-newest' : ''}" style="border-left-color:${isNewest ? 'var(--success)' : storeColor};">
+            <div class="rule-top">
+              <div>
+                <div class="rule-title">${escapeHtml(r.title || 'Sem título')}</div>
+                <div class="rule-meta">
+                  ${isNewest ? `<span class="pill pill-green">🔥 Mais Recente (Prioridade)</span>` : ''}
+                  <span class="pill pill-blue">${escapeHtml(catObj.short)}</span>
+                  ${r.priority === 2 ? `<span class="pill pill-red">🚨 Urgente</span>` : ''}
+                  ${r.source_type === 'audio' ? `<span class="pill pill-gray">🎙️ Áudio</span>` : ''}
+                  ${!r.is_active ? `<span class="pill pill-amber">⏸️ Pausada</span>` : ''}
+                  ${isExpired
+                    ? `<span class="pill pill-red">⌛ Vencida (${r.expires_on.split('-').reverse().join('/')})</span>`
+                    : (r.expires_on ? `<span class="pill pill-gray">⏳ Até ${r.expires_on.split('-').reverse().join('/')}</span>` : '')}
+                  <span style="font-size:11px;color:var(--muted);">${formatDateBR(r.created_at)}</span>
+                </div>
+              </div>
+              <div class="rule-actions">
+                <button class="btn btn-sm" onclick="openEditRuleModal('${r.id}')">✏️ Editar</button>
+                <button class="btn btn-sm" onclick="toggleRuleActive('${r.id}', ${!r.is_active})">${r.is_active ? '⏸️ Pausar' : '▶️ Ativar'}</button>
+                ${!isNewest && r.is_active ? `<button class="btn btn-sm" onclick="bumpRuleToNewest('${r.id}')" title="Mover para o topo (prioridade máxima)">📌 Topo</button>` : ''}
+                <button class="btn btn-sm btn-danger-ghost" onclick="deleteRule('${r.id}')" title="Excluir regra">🗑️</button>
+              </div>
+            </div>
+
+            ${r.wrong_answer ? `
+              <div class="diff-box">
+                <div class="diff-wrong"><strong>❌ Antes (errado):</strong> <span>${escapeHtml(r.wrong_answer)}</span></div>
+                <div class="diff-right"><strong>✅ Agora (certo):</strong> ${escapeHtml(r.rule_text)}</div>
+              </div>` : `
+              <div class="rule-text-plain">${escapeHtml(r.rule_text)}</div>`}
+          </div>`;
+      }).join('');
+    }
+
+    // ====== DRAWER: CRIAR ENSINAMENTO ======
+    function openCreateDrawer(startVoice = false) {
+      const activeStores = stores.filter(s => s.active);
+      document.getElementById('newRuleStoreSelect').innerHTML = [
+        ...activeStores.map(s => `<option value="${s.id}" ${selectedStoreId === s.id ? 'selected' : ''}>🏪 ${escapeHtml(s.name)}</option>`),
+        `<option value="todas" ${selectedStoreId === 'todas' ? 'selected' : ''}>🌐 Todas as Lojas</option>`
+      ].join('');
+
+      renderModeGrid();
+      renderVoiceBox();
+      document.getElementById('createDrawerBackdrop').classList.add('open');
+
+      if (startVoice && !isRecording && !isTranscribing) {
+        setTimeout(() => startVoiceRec(), 200);
+      }
+    }
+
+    function closeCreateDrawer() {
+      if (isRecording) cancelVoiceRec();
+      document.getElementById('createDrawerBackdrop').classList.remove('open');
     }
 
     function renderModeGrid() {
       document.getElementById('modeGrid').innerHTML = categoriesMeta.map(m => `
-        <button type="button" class="mode-card ${selectedCategory === m.id ? 'active' : ''}" onclick="selectMode('${m.id}')">
+        <button type="button" class="mode-chip ${selectedCategory === m.id ? 'active' : ''}" onclick="selectMode('${m.id}')">
           <strong>${m.label}</strong>
           <span>${m.desc}</span>
         </button>`).join('');
@@ -596,7 +917,7 @@
       document.getElementById('ruleTextInput').placeholder = cur.placeholder;
       document.getElementById('ruleTextLabel').textContent = selectedCategory === 'correcao'
         ? '✅ Qual é a resposta / regra CORRETA agora?'
-        : '✅ O que a IA deve responder / saber a partir de agora:';
+        : '✅ O que a IA deve saber / responder agora:';
     }
 
     function selectMode(id) {
@@ -624,7 +945,7 @@
       if (!box) return;
       if (isTranscribing) {
         box.className = 'voice-box';
-        box.innerHTML = `<div style="font-size:13px;font-weight:700;">⏳ Transcrevendo seu áudio e organizando a regra com o Carteiro...</div>`;
+        box.innerHTML = `<div style="font-size:13px;font-weight:700;">⏳ Transcrevendo seu áudio com o Carteiro...</div>`;
         return;
       }
       if (isRecording) {
@@ -633,22 +954,22 @@
         const ss = String(sec % 60).padStart(2, '0');
         box.className = 'voice-box recording';
         box.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;color:var(--danger);">
-            <span class="rec-dot"></span> Gravando áudio (${mm}:${ss}) — fale naturalmente o que deseja ensinar
+          <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;color:var(--danger);">
+            <span class="rec-dot"></span> Gravando (${mm}:${ss}) — pode falar!
           </div>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-danger btn-sm" onclick="cancelVoiceRec()">✕ Cancelar</button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="finishVoiceRec()">✓ Converter em Texto</button>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-sm" onclick="cancelVoiceRec()">Cancelar</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="finishVoiceRec()">✓ Usar Áudio</button>
           </div>`;
         return;
       }
       box.className = 'voice-box';
       box.innerHTML = `
-        <div>
-          <strong style="font-size:13px;">🎙️ Prefere falar por áudio em vez de digitar?</strong>
-          <div style="font-size:11.5px;color:var(--muted);">Grave um áudio explicando a mudança — o sistema transcreve e já preenche o texto para você revisar antes de salvar.</div>
+        <div style="flex:1;min-width:180px;">
+          <strong style="font-size:12.5px;">🎙️ Prefere falar em vez de digitar?</strong>
+          <div style="font-size:11.5px;color:var(--muted);">Grave explicando e o texto é preenchido sozinho.</div>
         </div>
-        <button type="button" class="btn btn-primary" onclick="startVoiceRec()">🎙️ Gravar Áudio</button>`;
+        <button type="button" class="btn btn-primary btn-sm" onclick="startVoiceRec()">🎙️ Gravar Áudio</button>`;
     }
 
     async function startVoiceRec() {
@@ -702,7 +1023,8 @@
         if (upErr) throw new Error('Falha no upload do áudio: ' + upErr.message);
 
         const audioUrl = sb.storage.from('midias').getPublicUrl(path).data.publicUrl;
-        const stName = getStoreObj(selectedStoreId).name;
+        const targetStoreId = document.getElementById('newRuleStoreSelect')?.value || selectedStoreId;
+        const stName = getStoreObj(targetStoreId).name;
 
         const { data: task, error: tErr } = await sb.from('admin_tasks').insert({
           action: 'transcribe_rule',
@@ -730,8 +1052,8 @@
 
             const rawBox = document.getElementById('voiceTranscriptBox');
             rawBox.classList.remove('hidden');
-            rawBox.innerHTML = `<strong>📝 Transcrição exata da sua voz:</strong> "${escapeHtml(transcript)}"`;
-            showToast('🎙️ Áudio convertido! Revise o texto e clique em Salvar.');
+            rawBox.innerHTML = `<strong>📝 O que você falou:</strong> "${escapeHtml(transcript)}"`;
+            showToast('🎙️ Áudio transcrito! Confira o texto e clique em Salvar.');
             return;
           }
           if (st?.status === 'error') {
@@ -748,6 +1070,7 @@
     }
 
     async function saveNewRule() {
+      const targetStoreId = document.getElementById('newRuleStoreSelect').value || selectedStoreId;
       const ruleText = document.getElementById('ruleTextInput').value.trim();
       const title = document.getElementById('ruleTitleInput').value.trim();
       const wrongAnswer = selectedCategory === 'correcao' ? document.getElementById('ruleWrongInput').value.trim() : '';
@@ -763,7 +1086,7 @@
       btn.disabled = true; btn.textContent = 'Salvando...';
 
       const { data, error } = await sb.from('ai_knowledge_rules').insert({
-        store_id: selectedStoreId,
+        store_id: targetStoreId,
         category: selectedCategory,
         title: title || ruleText.slice(0, 48),
         wrong_answer: wrongAnswer,
@@ -775,7 +1098,7 @@
         created_by: loggedProfile.id
       }).select().single();
 
-      btn.disabled = false; btn.textContent = '💾 Salvar Ensinamento na IA';
+      btn.disabled = false; btn.textContent = '💾 Salvar na IA';
       if (error) { alert('Erro ao salvar: ' + error.message); return; }
 
       if (data) rules.unshift(data);
@@ -787,98 +1110,44 @@
       document.getElementById('voiceTranscriptBox').classList.add('hidden');
       lastAudioSource = 'text';
 
-      renderStoreTabs();
+      selectedStoreId = targetStoreId;
+      selectedSubTab = 'rules';
+      selectedStatusFilter = 'active';
+      closeCreateDrawer();
+      renderSidebarStores();
+      renderWorkspaceHeader();
+      updateSubTabVisibility();
       renderRulesList();
       showToast('✅ Ensinamento salvo! A IA já aprendeu na hora.');
     }
 
-    function renderRulesList() {
-      const container = document.getElementById('rulesListContainer');
-      const q = (document.getElementById('rulesSearchInput')?.value || '').toLowerCase();
-      const stFilter = document.getElementById('rulesStatusFilter')?.value || 'active';
-      const catFilter = document.getElementById('rulesCatFilter')?.value || 'all';
-      const today = getTodayDateStr();
-
-      const filtered = rules.filter(r => {
-        if (r.store_id !== selectedStoreId) return false;
-        const isExpired = Boolean(r.expires_on && r.expires_on < today);
-        if (stFilter === 'active' && (!r.is_active || isExpired)) return false;
-        if (stFilter === 'paused' && r.is_active) return false;
-        if (stFilter === 'expired' && !isExpired) return false;
-        if (catFilter !== 'all' && r.category !== catFilter) return false;
-        if (q) {
-          const hay = `${r.title} ${r.wrong_answer} ${r.rule_text}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div style="text-align:center;padding:28px 14px;color:var(--muted);font-size:13px;">Nenhum ensinamento neste filtro ainda. Adicione o primeiro acima!</div>`;
-        return;
-      }
-
-      const newestActiveId = rules.find(r =>
-        r.store_id === selectedStoreId && r.is_active && (!r.expires_on || r.expires_on >= today)
-      )?.id;
-
-      const storeColor = getStoreColor(selectedStoreId);
-
-      container.innerHTML = filtered.map(r => {
-        const catObj = categoriesMeta.find(c => c.id === r.category) || { short: r.category };
-        const isExpired = Boolean(r.expires_on && r.expires_on < today);
-        const isNewest = r.id === newestActiveId;
-
-        return `
-          <div class="rule-card ${!r.is_active ? 'is-paused' : ''} ${isNewest ? 'is-newest' : ''}" style="border-left-color:${storeColor};">
-            <div class="rule-head">
-              <div>
-                <strong style="font-size:14px;">${escapeHtml(r.title || 'Sem título')}</strong>
-                <div class="rule-badges" style="margin-top:4px;">
-                  ${isNewest ? `<span class="pill pill-green">🔥 MAIS RECENTE (PRIORIDADE)</span>` : ''}
-                  <span class="pill pill-blue">${escapeHtml(catObj.short)}</span>
-                  ${r.priority === 2 ? `<span class="pill pill-red">🚨 URGENTE</span>` : ''}
-                  ${r.source_type === 'audio' ? `<span class="pill pill-gray">🎙️ Por Áudio</span>` : ''}
-                  ${!r.is_active ? `<span class="pill pill-amber">⏸️ Pausada</span>` : ''}
-                  ${isExpired ? `<span class="pill pill-red">⌛ Vencida (${r.expires_on.split('-').reverse().join('/')})</span>` : (r.expires_on ? `<span class="pill pill-gray">⏳ Até ${r.expires_on.split('-').reverse().join('/')}</span>` : '')}
-                  <span style="font-size:11px;color:var(--muted);">${formatDateBR(r.created_at)}</span>
-                </div>
-              </div>
-              <div class="rule-actions">
-                <button class="btn btn-sm" onclick="openEditRuleModal('${r.id}')">✏️ Editar</button>
-                <button class="btn btn-sm" onclick="toggleRuleActive('${r.id}', ${!r.is_active})">${r.is_active ? '⏸️ Pausar' : '▶️ Ativar'}</button>
-                ${!isNewest && r.is_active ? `<button class="btn btn-sm" onclick="bumpRuleToNewest('${r.id}')" title="Atualizar a data para agora para ela ter prioridade máxima">📌 Topo</button>` : ''}
-                <button class="btn btn-sm btn-danger" onclick="deleteRule('${r.id}')">🗑️</button>
-              </div>
-            </div>
-            ${r.wrong_answer ? `<div class="diff-wrong">❌ Antes: ${escapeHtml(r.wrong_answer)}</div>` : ''}
-            <div class="${r.wrong_answer ? 'diff-right' : 'rule-text-plain'}">${r.wrong_answer ? '✅ Agora: ' : ''}${escapeHtml(r.rule_text)}</div>
-          </div>`;
-      }).join('');
-    }
-
     async function toggleRuleActive(id, activeVal) {
-      await sb.from('ai_knowledge_rules').update({ is_active: activeVal, updated_at: new Date().toISOString() }).eq('id', id);
+      const { error } = await sb.from('ai_knowledge_rules').update({ is_active: activeVal, updated_at: new Date().toISOString() }).eq('id', id);
+      if (error) { alert('Erro ao alterar status: ' + error.message); return; }
       const r = rules.find(x => x.id === id);
       if (r) r.is_active = activeVal;
-      renderStoreTabs();
+      renderSidebarStores();
+      renderWorkspaceHeader();
       renderRulesList();
       showToast(activeVal ? '▶️ Regra ativada!' : '⏸️ Regra pausada.');
     }
 
     async function bumpRuleToNewest(id) {
       const nowIso = new Date().toISOString();
-      await sb.from('ai_knowledge_rules').update({ created_at: nowIso, updated_at: nowIso }).eq('id', id);
+      const { error } = await sb.from('ai_knowledge_rules').update({ created_at: nowIso, updated_at: nowIso }).eq('id', id);
+      if (error) { alert('Erro ao mover para o topo: ' + error.message); return; }
       await loadData();
       renderRulesList();
-      showToast('📌 Regra movida para a prioridade mais recente!');
+      showToast('📌 Regra movida para prioridade máxima!');
     }
 
     async function deleteRule(id) {
       if (!confirm('Tem certeza que deseja excluir este ensinamento?')) return;
-      await sb.from('ai_knowledge_rules').delete().eq('id', id);
+      const { error } = await sb.from('ai_knowledge_rules').delete().eq('id', id);
+      if (error) { alert('Erro ao excluir: ' + error.message); return; }
       rules = rules.filter(x => x.id !== id);
-      renderStoreTabs();
+      renderSidebarStores();
+      renderWorkspaceHeader();
       renderRulesList();
       showToast('🗑️ Ensinamento removido.');
     }
@@ -920,7 +1189,7 @@
           <input type="checkbox" id="edRuleUrgent" ${r.priority === 2 ? 'checked' : ''} style="width:17px;height:17px;accent-color:var(--danger);" />
           🚨 Prioridade Urgente
         </label>
-        <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
           <button class="btn" onclick="closeModal('modalEditRule')">Cancelar</button>
           <button class="btn btn-success" onclick="saveEditRule('${r.id}')">💾 Salvar Alterações</button>
         </div>`;
@@ -946,7 +1215,8 @@
       if (error) { alert('Erro ao atualizar: ' + error.message); return; }
       closeModal('modalEditRule');
       await loadData();
-      renderStoreTabs();
+      renderSidebarStores();
+      renderWorkspaceHeader();
       renderRulesList();
       showToast('✅ Ensinamento atualizado na hora!');
     }
@@ -960,7 +1230,7 @@
         .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 
       const rulesTxt = activeList.length === 0
-        ? '(Nenhuma atualização extra cadastrada ainda — usando apenas a base fixa.)'
+        ? '(Nenhuma regra extra cadastrada ainda — usando apenas o Manual Fixo.)'
         : activeList.map((r, i) => {
             const dt = formatDateBR(r.created_at);
             return r.wrong_answer
@@ -968,13 +1238,25 @@
               : `${i + 1}. [${dt}] ${r.rule_text}`;
           }).join('\n');
 
-      const combined = `${st.base_knowledge || '(Base do .txt local do PC)'}\n\n=== ATUALIZAÇÕES (MAIS RECENTE MANDA) ===\n${rulesTxt}`;
+      lastBrainCombined = `${st.base_knowledge || '(Manual Fixo ainda vazio)'}\n\n=== ATUALIZAÇÕES (MAIS RECENTE MANDA) ===\n${rulesTxt}`;
 
       document.getElementById('brainPreviewTitle').textContent = `👁️ Cérebro Atual da IA — ${st.name}`;
       document.getElementById('brainPreviewBody').innerHTML = `
-        <p style="font-size:12.5px;color:var(--muted);">Abaixo está exatamente o que o Carteiro envia para a IA nesta loja agora (em ordem cronológica, onde o último item sempre prevalece):</p>
-        <pre style="white-space:pre-wrap;font-size:12px;line-height:1.5;background:var(--bg-sub);padding:12px;border-radius:10px;border:1px solid var(--border);max-height:420px;overflow-y:auto;">${escapeHtml(combined)}</pre>`;
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <p style="font-size:12.5px;color:var(--muted);flex:1;">Texto completo que o Carteiro envia para a IA nesta loja (o último item sempre prevalece):</p>
+          <button class="btn btn-sm" onclick="copyBrainText()">📋 Copiar Texto</button>
+        </div>
+        <pre style="white-space:pre-wrap;font-size:12px;line-height:1.55;background:var(--bg-sub);padding:14px;border-radius:10px;border:1px solid var(--border);max-height:430px;overflow-y:auto;">${escapeHtml(lastBrainCombined)}</pre>`;
       openModal('modalBrainPreview');
+    }
+
+    async function copyBrainText() {
+      try {
+        await navigator.clipboard.writeText(lastBrainCombined);
+        showToast('📋 Texto do cérebro copiado!');
+      } catch {
+        showToast('Selecione e copie o texto manualmente.');
+      }
     }
 
     function openModal(id) { document.getElementById(id).classList.add('open'); }
