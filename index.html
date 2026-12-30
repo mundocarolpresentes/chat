@@ -885,7 +885,7 @@
   <script>
     const SUPABASE_URL = 'https://rnonbyrgejmgipacvoam.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_bo6FbykF8lq6ltIE4OtNbg_NM81hAbd';
-    const APP_VERSION = '2026.12.30.1';
+    const APP_VERSION = '2026.12.30.2';
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -2018,9 +2018,29 @@
           refreshVisibleViewsOnly(true);
         })
         .on('broadcast', { event: 'sync_needed' }, () => {
-          silentRefreshAll(false);
-        })
-        .subscribe();
+        silentRefreshAll(false);
+      })
+      .on('broadcast', { event: 'msg_sent_ack' }, ({ payload }) => {
+        if (!payload?.msgId) return;
+        const cachedOther = messagesCache.get(payload.chatId);
+        if (cachedOther && payload.chatId !== selectedChatId) {
+          const o = cachedOther.msgs.find(m => m.id === payload.msgId);
+          if (o) {
+            o.delivery_status = payload.delivery_status;
+            if (payload.whatsapp_msg_id) o.whatsapp_msg_id = payload.whatsapp_msg_id;
+          }
+        }
+        if (payload.chatId === selectedChatId) {
+          const cur = selectedMessages.find(m => m.id === payload.msgId);
+          if (cur) {
+            cur.delivery_status = payload.delivery_status;
+            if (payload.whatsapp_msg_id) cur.whatsapp_msg_id = payload.whatsapp_msg_id;
+            const metaEl = document.getElementById(`msg-meta-${cur.id}`);
+            if (metaEl) metaEl.innerHTML = buildMessageMetaHtml(cur);
+          }
+        }
+      })
+      .subscribe();
 
       const thisDbChannel = sb.channel('central-realtime')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, async (payload) => {
@@ -2289,7 +2309,8 @@
         const { error } = await sb.from('messages').update(patch).eq('id', msgId);
         if (error) { alert('Erro ao reenviar: ' + error.message); return; }
         if (msg) msg.delivery_status = 'pending';
-        const metaEl = document.getElementById(`msg-meta-${msgId}`);
+      sendLiveBroadcast('new_pending_msg', { msgId });
+      const metaEl = document.getElementById(`msg-meta-${msgId}`);
         if (metaEl && msg) metaEl.innerHTML = buildMessageMetaHtml(msg);
         showLiveToast('🔄 Reenviando mensagem...');
       } finally {
@@ -4039,8 +4060,9 @@
           delivery_status: 'pending'
         });
       }
-      closeModal('modalEmergency');
-      alert(`🚨 Disparado para ${ids.length} cliente(s)!`);
+      sendLiveBroadcast('new_pending_msg', {});
+    closeModal('modalEmergency');
+    alert(`🚨 Disparado para ${ids.length} cliente(s)!`);
     }
 
     async function pullFromQueue(chatId) {
@@ -5940,8 +5962,9 @@
           insertedRow = msgRes.data;
         }
 
-        if (insertedRow) {
-          const tIdx = selectedMessages.findIndex(m => m.id === tempId);
+       if (insertedRow) {
+        sendLiveBroadcast('new_pending_msg', { msg: insertedRow });
+        const tIdx = selectedMessages.findIndex(m => m.id === tempId);
           const alreadyFromRt = selectedMessages.some(m => m.id === insertedRow.id);
           if (tIdx >= 0) {
             if (alreadyFromRt) {
