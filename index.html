@@ -6516,7 +6516,7 @@
         .select('id,sender_type,sender_name,body,created_at')
         .eq('chat_id', chatId)
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(50);  
 
       if (error || !msgs?.length) {
         box.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:12px;padding:10px;">Sem mensagens registradas neste atendimento.</div>`;
