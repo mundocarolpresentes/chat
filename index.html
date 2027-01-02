@@ -4992,10 +4992,6 @@
         const aUn = a.unread_count > 0 ? 1 : 0, bUn = b.unread_count > 0 ? 1 : 0;
         if (aUn !== bUn) return bUn - aUn;
 
-        const aNeeds = (a.last_sender_type || 'client') === 'client' ? 1 : 0;
-        const bNeeds = (b.last_sender_type || 'client') === 'client' ? 1 : 0;
-        if (aNeeds !== bNeeds) return bNeeds - aNeeds;
-
         return new Date(b.last_message_at) - new Date(a.last_message_at);
       });
 
